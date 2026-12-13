@@ -1,0 +1,719 @@
+/* ================================================================
+   PANTY & STOCKING YOUTUBE - theme.css
+   candy pink, checkerboard, halos, sparkles!!
+   early-2000s web aesthetic, angelic edition.
+   License: MIT - see LICENSE (free to use, share, and remix!!)
+   ================================================================ */
+
+/* ---------------- candy palette + YouTube tokens ---------------- */
+:root,
+html {
+  --psw-pink: #ff2e92;
+  --psw-pink-deep: #d4006b;
+  --psw-pink-soft: #ff8ac2;
+  --psw-candy: #ffd1e8;
+  --psw-cream: #fff5fa;
+  --psw-orange: #ff8c1a;
+  --psw-ink: #3a0f24;
+  /* key art: shared keyart.jpg file (same image the JS paints inline) */
+  --psw-keyart: url(keyart.jpg);
+
+  --yt-spec-primary-background: #fff5fa;
+  --yt-spec-background: #fff0f7;
+  --yt-spec-100: #ffffff;
+  --yt-spec-900: #3a0f24;
+  --yt-spec-primary-text: #3a0f24;
+  --yt-spec-secondary-text: #8a4a67;
+  --yt-spec-brand-background: #ff2e92;
+  --yt-spec-brand-text: #ff2e92;
+  --yt-spec-call-to-action-background: #ff2e92;
+  --yt-spec-call-to-action-text: #ffffff;
+  --yt-spec-fab-background: #ff2e92;
+  --yt-spec-fab-text: #ffffff;
+  --yt-spec-text-call-to-action: #d4006b;
+  --yt-spec-hover-background: #ffe3f1;
+  --yt-spec-selected-background: #ffc4e1;
+  --yt-spec-focus-color: #ff2e92;
+  --yt-spec-outline-color: #ff2e92;
+  --yt-spec-separator-color: #ffb3d9;
+}
+
+/* ---------------- key-art background (official key visual) --------
+   The actual Panty & Stocking key art as a fixed page wallpaper,
+   loaded from the shared keyart.jpg file (web-accessible, same
+   image the JS paints inline) - one copy, not two.
+   `cover` keeps the sisters centered on any window size.
+
+   In dark mode `html` itself is painted rgb(15,15,15) — the outermost
+   dark box on the watch page. Paint the art on html TOO (outermost
+   layer, stylesheet !important) so no shell can hide behind it. */
+html {
+  background-color: #ff8fc0 !important;
+  background-image: var(--psw-keyart) !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+}
+
+body {
+  background-color: #ff8fc0 !important;
+  background-image: var(--psw-keyart) !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+}
+
+/* YouTube's app shell paints its own opaque background over the
+   body in dark mode (that was hiding the wallpaper) — let it
+   through so the key art shows. #content is the same shell one
+   level down (it was the last dark box left on the watch page). */
+ytd-app,
+#page-manager,
+#content {
+  background: transparent !important;
+}
+
+/* titles + meta stay readable over the busy art */
+#video-title {
+  text-shadow: -1px -1px 0 rgba(20, 4, 12, 0.9), 1px -1px 0 rgba(20, 4, 12, 0.9), -1px 1px 0 rgba(20, 4, 12, 0.9), 1px 1px 0 rgba(20, 4, 12, 0.9);
+}
+ytd-video-meta-line-wrap,
+ytd-channel-name-renderer .yt-core-attributed-string {
+  text-shadow: -1px -1px 0 rgba(20, 4, 12, 0.9), 1px -1px 0 rgba(20, 4, 12, 0.9), -1px 1px 0 rgba(20, 4, 12, 0.9), 1px 1px 0 rgba(20, 4, 12, 0.9);
+}
+
+/* ---------------- selection + scrollbars (checkerboard!) --------- */
+::selection {
+  background: #ff2e92;
+  color: #fff;
+}
+
+::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+::-webkit-scrollbar-track {
+  background:
+    linear-gradient(45deg, #ffd1e8 25%, transparent 25%),
+    linear-gradient(-45deg, #ffd1e8 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #ffd1e8 75%),
+    linear-gradient(-45deg, transparent 75%, #ffd1e8 75%) 0 0 / 14px 14px,
+    #fff5fa;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #ff8ac2, #ff2e92);
+  border: 2px solid #fff;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #d4006b;
+}
+::-webkit-scrollbar-corner {
+  background: #ffd1e8;
+}
+
+/* ---------------- links, buttons, input fields ------------------- */
+a:not([class]) {
+  color: #d4006b;
+}
+
+.yt-spec-button-shape-next--call-to-action {
+  background: linear-gradient(180deg, #ff6cb0, #ff2e92) !important;
+  color: #fff !important;
+  border: 2px solid #d4006b !important;
+  box-shadow: 0 2px 0 #d4006b, inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
+}
+.yt-spec-button-shape-next--call-to-action:hover {
+  background: linear-gradient(180deg, #ff8ac2, #ff4aa5) !important;
+}
+.yt-spec-button-shape-next--call-to-action:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #d4006b, inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+}
+
+.yt-spec-button-shape-next:hover {
+  background-color: rgba(255, 46, 146, 0.12) !important;
+}
+.yt-spec-button-shape-next:active {
+  transform: translateY(1px);
+}
+
+.yt-spec-button-shape-next--tonal,
+.yt-spec-button-shape-next--secondary {
+  border-color: #ffb3d9 !important;
+}
+
+ytd-searchbox input,
+.search-input,
+yt-text-input input,
+yt-text-input textarea {
+  border-color: #ffb3d9 !important;
+  box-shadow: inset 0 1px 4px rgba(212, 0, 107, 0.12) !important;
+}
+ytd-searchbox input:focus,
+yt-text-input input:focus,
+yt-text-input textarea:focus {
+  border-color: #ff2e92 !important;
+  box-shadow: 0 0 0 2px rgba(255, 46, 146, 0.35) !important;
+}
+
+/* ---------------- video cards: tilt + candy glow ------------------ */
+ytd-thumbnail {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+ytd-grid-video-renderer:hover ytd-thumbnail,
+ytd-compact-video-renderer:hover ytd-thumbnail,
+ytd-playlist-video-renderer:hover ytd-thumbnail,
+ytd-rich-grid-renderer:hover ytd-thumbnail {
+  transform: rotate(-1.4deg) scale(1.02);
+  box-shadow: 0 0 0 3px #ff2e92, 0 10px 26px rgba(255, 46, 146, 0.45);
+}
+
+/* ---------------- the player -------------------------------------- */
+.ytp-progress-bar {
+  height: 14px !important;
+}
+.ytp-chapter-bar-segment,
+.ytp-progress-list-container .ytp-chapter-bar-segment {
+  background-color: #ff2e92 !important;
+}
+.ytp-chapter-bar-segment:hover,
+.ytp-progress-list-container:hover .ytp-chapter-bar-segment {
+  background-color: #d4006b !important;
+}
+.ytp-progress-list-container .ytp-scrubber-button,
+.ytp-scrubber-button {
+  background-color: #ff2e92 !important;
+  border-radius: 50%;
+}
+.ytp-play-button .ytp-large-play-button-bg,
+.ytp-large-play-button .ytp-large-play-button-bg {
+  background: radial-gradient(circle at 32% 30%, #ff8ac2, #ff2e92 60%, #d4006b) !important;
+}
+.ytp-button:hover {
+  color: #ff2e92 !important;
+}
+.ytp-chrome-top .ytp-button,
+.ytp-title-channel-name {
+  text-shadow: 0 0 12px rgba(255, 146, 199, 0.55);
+}
+.html5-ystyle-volume-slider .ytp-volume-slider-handle,
+.ytp-volume-slider-handle {
+  border-color: #ff2e92 !important;
+  background: #ff2e92 !important;
+}
+.ytp-volume-slider-handle-border {
+  border-color: #ff2e92 !important;
+}
+.ytp-ce-element,
+.ytp-ce-covering-overlay {
+  background-color: rgba(58, 15, 36, 0.85) !important;
+}
+.ytp-ce-display-content {
+  color: #fff5fa !important;
+}
+
+/* ---------------- misc candy -------------------------------------- */
+#mini-guide-list,
+#guide-content {
+  background: linear-gradient(180deg, #fff5fa, #ffe9f4) !important;
+}
+a#logo,
+ytd-topbar-logo-renderer a {
+  filter: drop-shadow(0 0 6px rgba(255, 46, 146, 0.8));
+}
+
+/* ---------------- subscriptions sidebar (candy) ------------------- */
+ytd-feed-filter-panel-renderer,
+.feed-filter-panel {
+  background: linear-gradient(180deg, #fff5fa, #ffe9f4) !important;
+}
+.feed-filter-item-title,
+.feed-filter-panel-header {
+  color: #3a0f24 !important;
+}
+.feed-filter-chip {
+  border-color: #ffb3d9 !important;
+}
+
+/* ---------------- injected decorations ---------------------------- */
+#psw-decor {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2147483645;
+  overflow: hidden;
+}
+
+.psw-halo {
+  position: absolute;
+  border: 6px solid rgba(255, 233, 78, 0.9);
+  border-radius: 50%;
+  box-shadow:
+    0 0 18px rgba(255, 233, 78, 0.75),
+    inset 0 0 12px rgba(255, 233, 78, 0.55);
+  animation: psw-float 6s ease-in-out infinite;
+}
+.psw-halo:nth-child(2) { animation-delay: 1.3s; }
+.psw-halo:nth-child(3) { animation-delay: 2.6s; }
+
+@keyframes psw-float {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50%      { transform: translateY(-14px) rotate(5deg); }
+}
+
+.psw-sparkle {
+  position: absolute;
+  opacity: 0;
+  animation: psw-twinkle 3s ease-in-out infinite;
+  text-shadow: 0 0 8px currentColor;
+}
+
+@keyframes psw-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+  50%      { opacity: 0.95; transform: scale(1.15) rotate(18deg); }
+}
+
+/* ---------------- dark mode: neon candy --------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root,
+  html {
+    --yt-spec-primary-background: #1c0a16;
+    --yt-spec-background: #241020;
+    /* 100/900 are literal white/black INK tokens (white cards use
+       100 as background + 900 as text), so keep them true or the
+       subscriptions panel goes white-on-white */
+    --yt-spec-100: #ffffff;
+    --yt-spec-900: #170712;
+    --yt-spec-primary-text: #ffe9f5;
+    --yt-spec-secondary-text: #d99ec4;
+    --yt-spec-hover-background: #33142a;
+    --yt-spec-selected-background: #401a35;
+    --yt-spec-separator-color: #4a2140;
+    --yt-spec-focus-color: #ff5fa2;
+    --yt-spec-outline-color: #ff5fa2;
+    --yt-spec-brand-text: #ff5fa2;
+    --yt-spec-text-call-to-action: #ff5fa2;
+  }
+
+  /* same key art, dimmed with a plum wash so neon text stays readable */
+  html {
+    background-image:
+      linear-gradient(rgba(24, 8, 20, 0.45), rgba(24, 8, 20, 0.45)),
+      var(--psw-keyart) !important;
+  }
+
+  body {
+    background-image:
+      linear-gradient(rgba(24, 8, 20, 0.45), rgba(24, 8, 20, 0.45)),
+      var(--psw-keyart) !important;
+  }
+
+  ::-webkit-scrollbar-track {
+    background:
+      linear-gradient(45deg, #3a1230 25%, transparent 25%),
+      linear-gradient(-45deg, #3a1230 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #3a1230 75%),
+      linear-gradient(-45deg, transparent 75%, #3a1230 75%) 0 0 / 14px 14px,
+      #140810;
+  }
+
+  /* subscriptions sidebar: neon plum, readable */
+  ytd-feed-filter-panel-renderer,
+  .feed-filter-panel {
+    background: linear-gradient(180deg, #241020, #1c0a16) !important;
+  }
+  ytd-feed-filter-item-renderer,
+  .feed-filter-item-title,
+  .feed-filter-panel-header,
+  yt-chip-cloud-chip-renderer,
+  .yt-chip-cloud-chip-renderer,
+  yt-chip-renderer,
+  .yt-chip-renderer,
+  .chip-renderer,
+  ytd-feed-filter-item-renderer *,
+  .feed-filter-item-title *,
+  .feed-filter-panel-header *,
+  yt-chip-cloud-chip-renderer *,
+  yt-chip-renderer * {
+    color: #ff4040 !important;
+  }
+
+  /* left nav rail: keep it dark, not a light card */
+  #mini-guide-list,
+  #guide-content {
+    background: linear-gradient(180deg, #1c0a16, #241020) !important;
+  }
+
+  /* ---------------- readable text over the bright art --------------
+     dark mode's white text vanishes on the bright key art (and on
+     the white comment cards), so titles, meta and description go
+     HOT PINK with a dark glow (comments get HOT RED below). We
+     hit the inner links
+     and spans directly — YouTube declares its colors on those
+     elements, and an inherited color from a parent never beats a
+     child's own declaration. The dark panels (nav rail, subs)
+     keep their own light text. */
+  #video-title,
+  #video-title a,
+  #video-title yt-formatted-string,
+  ytd-video-meta-line,
+  ytd-video-meta-line a,
+  ytd-video-meta-line .yt-core-attributedString,
+  ytd-channel-name-renderer,
+  ytd-channel-name-renderer a,
+  ytd-channel-name-renderer .yt-core-attributedString,
+  .inline-metadata-row,
+  .inline-metadata-item,
+  #fact-view-count,
+  #actions,
+  #actions a,
+  #description-inline-expander,
+  #description-inline-expander a,
+  #description-inline-expander .yt-formatted-string,
+  yt-section-list-renderer .feed-title,
+  .feed-title,
+  ytd-watch-metadata h1,
+  ytd-watch-metadata h1 *,
+  ytd-watch-metadata .yt-core-attributedString,
+  #info h1,
+  [class*="VideoAttributeViewModelTitle"] {
+    color: #ff2e92 !important;
+    text-shadow: -1px -1px 0 rgba(20, 4, 12, 0.9), 1px -1px 0 rgba(20, 4, 12, 0.9), -1px 1px 0 rgba(20, 4, 12, 0.9), 1px 1px 0 rgba(20, 4, 12, 0.9);
+  }
+
+  /* ---------------- RED COMMENTS -----------------------------------
+     Comment text + the reply box glow hot red instead of pink, same
+     dark halo so they stay readable on the bright art.
+     (Author NAMES stay hot pink — see the block below.) */
+  ytd-comment-section-renderer,
+  ytd-comment-thread-renderer,
+  ytd-comment-thread-renderer .yt-core-attributedString,
+  ytd-comment-thread-renderer a,
+  ytd-comment-thread-renderer button,
+  ytd-comment-renderer .yt-core-attributedString,
+  ytd-comments a,
+  ytd-comments button,
+  ytd-comments .yt-core-attributedString,
+  ytd-comments .yt-formatted-string,
+  ytd-comments-input,
+  ytd-comments-input textarea {
+    color: #ff4040 !important;
+    text-shadow: -1px -1px 0 rgba(20, 4, 12, 0.9), 1px -1px 0 rgba(20, 4, 12, 0.9), -1px 1px 0 rgba(20, 4, 12, 0.9), 1px 1px 0 rgba(20, 4, 12, 0.9);
+  }
+
+  /* ---------------- COMMENT AUTHOR NAMES: PINK ----------------------
+     Body text stays neon blue, but the commenter's name goes back to
+     hot pink. These rules sit AFTER the blue block and are more
+     specific, so they win the cascade for the name link itself; the
+     inline pin pass in content.js does the same for shadow text. */
+  ytd-comment-thread-renderer .yt-channel-name,
+  ytd-comment-thread-renderer a.yt-channel-name,
+  ytd-comment-thread-renderer yt-channel-name-renderer,
+  ytd-comments .yt-channel-name,
+  ytd-comments a.yt-channel-name,
+  ytd-comments yt-channel-name-renderer,
+  [class*="omment"] .yt-channel-name,
+  [class*="omment"] a[class*="hannel"],
+  [class*="omment"] [class*="hannelName"],
+  [class*="omment"] [class*="ommentAuthor"] {
+    color: #ff2e92 !important;
+    text-shadow: -1px -1px 0 rgba(20, 4, 12, 0.9), 1px -1px 0 rgba(20, 4, 12, 0.9), -1px 1px 0 rgba(20, 4, 12, 0.9), 1px 1px 0 rgba(20, 4, 12, 0.9);
+  }
+
+  /* ---------------- HOME FEED + SHELVES (2026 markup) ----------------
+     Probed live: 2026 cards are ytd-video-renderer (title is a plain
+     yt-formatted-string, no h3, no ytd-rich-grid-media anymore) plus
+     class-based .video-details / .video-title / .video-meta shells.
+     The name+meta rules below worked, but nothing matched the title
+     element, so we now force hot pink on EVERY element inside a card —
+     YouTube declares its own colors per element, and only an inline or
+     !important rule on the element itself can beat that. */
+  ytd-video-renderer,
+  ytd-video-renderer *,
+  ytd-video-renderer h3,
+  ytd-video-renderer a,
+  ytd-video-renderer yt-formatted-string,
+  ytd-video-preview,
+  ytd-video-preview *,
+  ytd-video-preview-loader,
+  ytd-video-preview-loader *,
+  ytd-compact-video-renderer,
+  ytd-compact-video-renderer *,
+  ytd-rich-grid-media,
+  ytd-rich-grid-media *,
+  ytd-channel-renderer,
+  ytd-channel-renderer *,
+  ytd-promoted-spark-zero-renderer,
+  ytd-promoted-spark-zero-renderer *,
+  ytd-reel-item-renderer,
+  ytd-reel-item-renderer *,
+  ytd-merchant-chip-renderer,
+  ytd-merchant-chip-renderer *,
+  [class*="video-title"],
+  [class*="video-title"] *,
+  [class*="video-details"],
+  [class*="video-details"] *,
+  [class*="video-meta"],
+  [class*="video-meta"] *,
+  [class*="details-text-shell"],
+  [class*="details-text-shell"] *,
+  .yt-channel-name,
+  a.ytd-channel-name,
+  .ytd-channel-name,
+  /* 2026 home/search feed: the title moved into yt-lockup-view-model
+     (h3.ytLockupMetadataViewModelHeadingReset > a.ytLockupMetadataViewModelTitle
+     > span.ytAttributedStringHost). The old card selectors never match it,
+     which is why only the meta line turned pink. Pin the lockup title too. */
+  yt-lockup-view-model,
+  yt-lockup-view-model * {
+    color: #ff2e92 !important;
+    text-shadow: -1px -1px 0 rgba(20, 4, 12, 0.9), 1px -1px 0 rgba(20, 4, 12, 0.9), -1px 1px 0 rgba(20, 4, 12, 0.9), 1px 1px 0 rgba(20, 4, 12, 0.9);
+  }
+  h3.ytLockupMetadataViewModelHeadingReset,
+  a.ytLockupMetadataViewModelTitle,
+  a.ytLockupMetadataViewModelTitle span,
+  .ytLockupMetadataViewModelTitle,
+  .ytLockupMetadataViewModelTextContainer,
+  .ytLockupMetadataViewModelMetadata,
+  .ytContentMetadataViewModelMetadataText,
+  yt-content-metadata-view-model,
+  yt-content-metadata-view-model * {
+    color: #ff2e92 !important;
+    text-shadow: -1px -1px 0 rgba(20, 4, 12, 0.9), 1px -1px 0 rgba(20, 4, 12, 0.9), -1px 1px 0 rgba(20, 4, 12, 0.9), 1px 1px 0 rgba(20, 4, 12, 0.9);
+  }
+
+  /* up-next channel names: the rows themselves are 2026 view-models the
+     old pink rules never reach, so pin their names hot pink too —
+     once the dark panel behind them is opened, white names on the
+     bright art would be unreadable. */
+  [class*="omactVideo"] [class*="hannelName"],
+  [class*="omactVideo"] [class*="byline"],
+  [class*="pNext"] [class*="hannelName"],
+  ytd-compact-video-renderer .yt-channel-name,
+  ytd-compact-video-renderer .byline {
+    color: #ff2e92 !important;
+    text-shadow: -1px -1px 0 rgba(20, 4, 12, 0.9), 1px -1px 0 rgba(20, 4, 12, 0.9), -1px 1px 0 rgba(20, 4, 12, 0.9), 1px 1px 0 rgba(20, 4, 12, 0.9);
+  }
+
+  /* ---------------- WATCH PAGE SHELL: KEY-ART EVERYWHERE -------------
+     In dark mode YouTube repaints the watch page's columns (the
+     up-next list + the main column wrappers) with a solid dark
+     background a moment AFTER load — one big box hiding the key art.
+     The colors come from runtime theme tokens, so pin the whole
+     container chain to transparent and let the body's fixed
+     wallpaper show through, exactly like the home feed. Buttons,
+     thumbnails and the player keep their own art. */
+  ytd-watch-flexy,
+  ytd-watch-flexy #contents,
+  ytd-watch-flexy #columns,
+  ytd-watch-flexy #primary,
+  ytd-watch-flexy #primary-inner,
+  ytd-watch-flexy #below,
+  ytd-watch-flexy ytd-item-section-renderer,
+  ytd-watch-secondary-results-renderer,
+  ytd-watch-next-list-renderer,
+  ytd-playlist-panel-renderer,
+  ytd-video-secondary-info-renderer,
+  ytd-watch-metadata,
+  ytd-watch-metadata #description,
+  ytd-video-secondary-info-renderer .fill,
+  ytd-video-metadata-renderer,
+  ytd-comment-section-renderer,
+  ytd-comment-thread-renderer,
+  ytd-comment-renderer,
+  ytd-comments,
+  tp-yt-paper-list,
+  tp-yt-paper-item,
+  tp-yt-paper-list-item,
+  yt-watch-view-model,
+  yt-watch-next-view-model,
+  yt-compact-video-view-model,
+  yt-video-details-view-model,
+  yt-comments-view-model,
+  yt-comment-view-model,
+  yt-page-content-view-model {
+    background: transparent !important;
+  }
+
+  /* hover feedback on the opened rows: a faint pink wash, not a
+     solid dark card */
+  ytd-watch-flexy tp-yt-paper-item:hover,
+  ytd-watch-flexy [class*="omactVideo"]:hover {
+    background: rgba(255, 46, 146, 0.10) !important;
+  }
+
+  /* ---------------- MINIPLAYER DOCK: LET THE ART THROUGH ----------
+     When the video plays in the new mini-player (the small draggable
+     window that keeps playing while you browse), its frame paints
+     itself dark: ytd-minplayer-info-bar AND an inner div both use
+     rgb(33,33,33) — that was the stubborn black box. Open the whole
+     dock up so the key-art wallpaper shows through. The video keeps
+     playing on top, and the title stays hot pink with its dark glow.
+     Belt & braces: content.js's themeMiniplayer() hammers the same
+     chrome inline for the builds that paint it with inline styles
+     or background animations. */
+  :is(ytd-minplayer, ytd-miniplayer-renderer, ytd-mini-player,
+       yt-miniplayer, yt-mini-player-view-model),
+  :is(ytd-minplayer, ytd-miniplayer-renderer, ytd-mini-player,
+       yt-miniplayer, yt-mini-player-view-model) *,
+  :is(ytd-minplayer, ytd-miniplayer-renderer, ytd-mini-player,
+       yt-miniplayer, yt-mini-player-view-model) *::before,
+  :is(ytd-minplayer, ytd-miniplayer-renderer, ytd-mini-player,
+       yt-miniplayer, yt-mini-player-view-model) *::after {
+    background-color: transparent !important;
+    background-image: none !important;
+  }
+
+  /* top bar buttons: notifications + create -> neon red -------------
+     Light-DOM fallback. The 2026 view-model build puts the white pill
+     fills on inner shape nodes, several inside shadow roots page CSS
+     can't reach — content.js's themeTopbarButtons() pins those inline
+     (the primary fix). Only the BACKGROUND is painted red: the
+     "Create" text and bell icon keep their own colors so they stay
+     readable. The avatar photo has none of these selectors. */
+  ytd-notification-topbar-button-renderer,
+  ytd-notification-topbar-button-renderer *,
+  [class*="otificationTopbar"],
+  [class*="otificationTopbar"] *,
+  ytd-topbar-menu-button#notifications-button,
+  ytd-topbar-menu-button#notifications-button *,
+  tp-yt-app-banner [class*="reate"],
+  tp-yt-app-banner [class*="reate"] *,
+  ytd-appbar-renderer [class*="reate"],
+  ytd-appbar-renderer [class*="reate"] *,
+  ytd-topbar-go-to-create-button,
+  ytd-topbar-go-to-create-button * {
+    background-color: #ff4040 !important;
+  }
+
+  /* watch page action cluster (like / dislike / share / save / more):
+     neon blue on a dark pill so it reads over the bright key art --- */
+  :is(ytd-watch-action-buttons, yt-watch-action-buttons) button,
+  :is(ytd-watch-action-buttons, yt-watch-action-buttons) button *,
+  :is(ytd-watch-action-buttons, yt-watch-action-buttons) svg,
+  :is(ytd-watch-action-buttons, yt-watch-action-buttons) svg *,
+  ytd-segmented-like-dislike-button-renderer button,
+  ytd-segmented-like-dislike-button-renderer button *,
+  #top-level-buttons-computed button,
+  #top-level-buttons-computed button *,
+  ytd-watch-metadata button[aria-label*="ike"],
+  ytd-watch-metadata button[aria-label*="ike"] *,
+  ytd-watch-metadata button[aria-label*="hare"],
+  ytd-watch-metadata button[aria-label*="hare"] *,
+  ytd-watch-metadata button[aria-label*="ave"],
+  ytd-watch-metadata button[aria-label*="ave"] *,
+  ytd-watch-metadata button[aria-label*="ore"],
+  ytd-watch-metadata button[aria-label*="ore"] * {
+    color: #25c9ff !important;
+    fill: #25c9ff !important;
+  }
+  :is(ytd-watch-action-buttons, yt-watch-action-buttons) button,
+  ytd-segmented-like-dislike-button-renderer button,
+  #top-level-buttons-computed button,
+  ytd-watch-metadata button[aria-label*="ike"],
+  ytd-watch-metadata button[aria-label*="hare"],
+  ytd-watch-metadata button[aria-label*="ave"],
+  ytd-watch-metadata button[aria-label*="ore"] {
+    background-color: rgba(10, 6, 30, 0.55) !important;
+  }
+
+  /* top bar hamburger (menu, next to the logo): hot pink ----------- */
+  ytd-topbar-menu-button-renderer button,
+  ytd-topbar-menu-button-renderer button *,
+  ytd-topbar-menu-button:not(#notifications-button) button,
+  ytd-topbar-menu-button:not(#notifications-button) button *,
+  tp-yt-app-banner [class*="enuButton"],
+  tp-yt-app-banner [class*="enuButton"] button,
+  tp-yt-app-banner [class*="enuButton"] button * {
+    color: #ff2e92 !important;
+    fill: #ff2e92 !important;
+  }
+
+  /* view counts + dates: neon purple (feed + watch) ----------------- */
+  yt-content-metadata-view-model,
+  yt-content-metadata-view-model span,
+  [class*="contentMetadata"],
+  [class*="contentMetadata"] span,
+  .inline-metadata-item,
+  .inline-metadata-video-time,
+  .ytd-video-meta-list .yt-formatted-string,
+  #info-string,
+  #info-string span {
+    color: #bf5fff !important;
+  }
+  /* ---------------- v31: subscribe row + Ask AI -------------------
+     Subscribe button  -> neon red   (same red as Create/bell; the
+                               "Subscribe" text is pinned white so it
+                               reads on the red)
+     Subscriber count  -> neon green (scoped to the count itself so it
+                               wins over the neon-purple view-count
+                               rule above; content.js pins it inline
+                               for the shadow-root builds)
+     Ask AI button     -> neon blue on a dark pill, same treatment as
+                               the like/share/save cluster.
+     theme.css is pass one; content.js's paintSubscribeRow() is the
+     inline !important hammer for the 2026 view-model builds. */
+  ytd-video-owner-subscribe-button-renderer,
+  ytd-video-owner-subscribe-button-renderer *,
+  ytd-channel-subscribe-button,
+  ytd-channel-subscribe-button *,
+  [class*="ubscribebutton" i],
+  [class*="ubscribebutton" i] *,
+  [class*="ubscribe-button"],
+  [class*="ubscribe-button"] *,
+  [class*="ubscribe"] button,
+  [class*="ubscribe"] button *,
+  button[aria-label*="ubscribe" i],
+  button[aria-label*="ubscribe" i] * {
+    background-color: #ff4040 !important;
+  }
+  [class*="ubscribebutton" i],
+  [class*="ubscribebutton" i] *,
+  [class*="ubscribe-button"],
+  [class*="ubscribe-button"] *,
+  ytd-video-owner-subscribe-button-renderer,
+  ytd-video-owner-subscribe-button-renderer * {
+    color: #ffffff !important;
+    fill: #ffffff !important;
+  }
+  [class*="ubscribercount" i],
+  [class*="ubscribercount" i] *,
+  [class*="ubscriber-count"],
+  [class*="ubscriberText"],
+  [class*="ubscriber"] span,
+  [class*="ubscriber"] {
+    color: #39ff14 !important;
+    -webkit-text-stroke: 1.5px rgba(0, 0, 0, 0.85) !important;
+    paint-order: stroke fill !important;
+  }
+  [class*="askai" i],
+  [class*="askai" i] *,
+  [class*="ask-ai"],
+  [class*="ask-ai"] *,
+  [class*="ask_ai" i],
+  [class*="ask_ai" i] *,
+  [class*="emini" i],
+  [class*="emini" i] * {
+    background-color: rgba(10, 6, 30, 0.55) !important;
+  }
+  [class*="askai" i],
+  [class*="askai" i] *,
+  [class*="ask-ai"],
+  [class*="ask-ai"] *,
+  [class*="ask_ai" i],
+  [class*="ask_ai" i] *,
+  [class*="emini" i],
+  [class*="emini" i] * {
+    color: #25c9ff !important;
+    fill: #25c9ff !important;
+  }
+  /* v28: Chromium paints <dialog> backdrops (and other ::backdrop
+     layers) with the dark canvas color — that wash can be the dark
+     box on the watch page. Open it to the key art. */
+  ::backdrop {
+    background: transparent !important;
+  }
+}

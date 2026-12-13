@@ -1,0 +1,45 @@
+{
+  "manifest_version": 2,
+  "name": "Panty & Stocking YouTube (Floorp)",
+  "version": "1.2.5",
+  "description": "Restyles YouTube with a Panty & Stocking with Garterbelt x early-2000s web aesthetic. Candy pink, checkerboard, halos, sparkles!!",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "psw-youtube@floorp.theme",
+      "strict_min_version": "91.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  },
+  "permissions": [
+    "storage"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.youtube.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    "theme.css",
+    "keyart.jpg"
+  ],
+  "browser_action": {
+    "default_popup": "popup.html",
+    "default_title": "Panty & Stocking toggle",
+    "default_icon": {
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "128": "icon128.png"
+  }
+}

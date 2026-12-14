@@ -21,7 +21,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
   // far more reliable than a 750 KB base64 data-uri.
   const ART_URL = chrome.runtime.getURL('keyart.jpg');
   const PINK = '#ff8fc0';
-  const VERSION = 'v37-force-dark';
+  const VERSION = 'v38-readability';
 
   let link = null;
   let decor = null;
@@ -617,6 +617,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     'ytd-channel-renderer, ytd-promoted-spark-zero-renderer, ' +
     'ytd-reel-item-renderer, ytd-merchant-chip-renderer, ' +
     'yt-lockup-view-model, yt-lockup-metadata-view-model, ' +
+    'yt-compact-video-view-model, ' +
     '[class*="video-details"], [class*="ytLockupMetadata"]';
   // Comment section: a separate island. The body text lives inside shadow
   // roots that page CSS can't reach (only the light-DOM name links took the
@@ -707,19 +708,38 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     return n;
   }
 
+  // v38: in the 2026 feed / up-next rows the channel NAME and the view
+  // count share ONE yt-content-metadata-view-model container. The old
+  // whole-tree purple paint washed the name into a pale, hard-to-read
+  // mauve. For THAT container we now pin only the count/date leaves
+  // purple and let the name keep its hot pink from pinCard(). Legacy
+  // containers (class-based) are all meta text anyway — whole-tree
+  // purple stays there.
   function purpleifyMeta(root) {
     if (!root || !root.querySelectorAll) return 0;
-    if (isMetaContainer(root)) return paintMetaTree(root);
+    const is2026 = (root.tagName || '').toLowerCase() === 'yt-content-metadata-view-model';
+    if (isMetaContainer(root) && !is2026) return paintMetaTree(root);
     let n = 0;
     const ink = isDarkMode() ? INK_META : INK_META_LIGHT;
-    for (const el of root.querySelectorAll('*')) {
-      if (isMetaContainer(el)) { n += paintMetaTree(el); continue; }
-      if (!el.children.length && !inHeading(el) && metaTextOk(el.textContent)) {
-        pinInk(el, ink);
-        n++;
+    const metaLeaf = (el) => !el.children.length && !inHeading(el) && metaTextOk(el.textContent);
+    const visit = (scope) => {
+      if (!scope || !scope.querySelectorAll) return;
+      for (const el of scope.querySelectorAll('*')) {
+        if ((el.tagName || '').toLowerCase() === 'yt-content-metadata-view-model') {
+          // name + count live together here — only count/date leaves go purple
+          for (const leaf of el.querySelectorAll('*')) {
+            if (metaLeaf(leaf)) { pinInk(leaf, ink); n++; }
+            if (leaf.shadowRoot) visit(leaf.shadowRoot);
+          }
+          if (el.shadowRoot) visit(el.shadowRoot);
+          continue;
+        }
+        if (isMetaContainer(el)) { n += paintMetaTree(el); continue; }
+        if (metaLeaf(el)) { pinInk(el, ink); n++; }
+        if (el.shadowRoot) visit(el.shadowRoot);
       }
-      if (el.shadowRoot) n += purpleifyMeta(el.shadowRoot);
-    }
+    };
+    visit(root);
     return n;
   }
 
@@ -736,18 +756,27 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
   // text/class-verified so the search box and chips can't be caught.
   const TOPBAR_SKIP_TAGS = { img: 1, picture: 1, video: 1, canvas: 1, svg: 1, 'yt-img-shadow': 1 };
 
-  function paintBg(el, color) {
+  function paintBg(el, color, keepImage) {
     if (!el) return;
     // Icon-sprite guard: the bell's glyph is a background-IMAGE on an
     // inner <div> (YouTube's icon trick). Wiping background-image
     // turned the pill into a blank red square — so only clear images
     // that are NOT url()/data icons (those are pill fills, never the
     // glyph itself).
-    let wipeImage = true;
-    try {
-      const bi = getComputedStyle(el).backgroundImage;
-      if (bi && bi !== 'none' && (bi.indexOf('url(') !== -1 || bi.indexOf('data:') !== -1)) wipeImage = false;
-    } catch (e) { /* keep wiping */ }
+    // v38 (Floorp bell fix): with keepImage=true we NEVER wipe
+    // background-image, not even when the probe can't see one. On
+    // Gecko the sprite sometimes reads as 'none' at probe time, and
+    // the leftover inline !important then killed the icon for good
+    // (the "bell turns into a red box, refresh fixes it" bug). The
+    // bell pill's fill is a background-COLOR, so color-only is all
+    // it needs.
+    let wipeImage = !keepImage;
+    if (!keepImage) {
+      try {
+        const bi = getComputedStyle(el).backgroundImage;
+        if (bi && bi !== 'none' && (bi.indexOf('url(') !== -1 || bi.indexOf('data:') !== -1)) wipeImage = false;
+      } catch (e) { /* keep wiping */ }
+    }
     if (styleOk(el)) {
       el.style.setProperty('background-color', color, 'important');
       if (wipeImage) el.style.setProperty('background-image', 'none', 'important');
@@ -799,16 +828,30 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     return targets;
   }
 
+  // v38 (Floorp bell fix): the bell's glyph is a background-IMAGE sprite.
+  // On Gecko that sprite sometimes reads as 'none' at probe time, so the
+  // inline wipe would stay and the icon would die (the red-box bug). The
+  // bell therefore gets keepImage=true — it never needs an image wiped,
+  // its fill is a background-COLOR anyway.
+  function isBellTarget(el) {
+    if (!el || !el.tagName) return false;
+    if ((el.tagName || '').toLowerCase() === 'ytd-notification-topbar-button-renderer') return true;
+    if (el.id === 'notifications-button') return true;
+    const meta = (el.getAttribute && (el.getAttribute('aria-label') || el.getAttribute('data-test') || '')) || '';
+    return /notification/i.test(meta);
+  }
+
   function themeTopbarButtons() {
     if (!document.body) return 0;
     let n = 0;
     for (const target of collectTopbarTargets()) {
+      const keepImage = isBellTarget(target);
       const walk = (node) => {
-        paintBg(node, RED);
+        paintBg(node, RED, keepImage);
         if (!node.querySelectorAll) return;
         for (const el of node.querySelectorAll('*')) {
           if (TOPBAR_SKIP_TAGS[(el.tagName || '').toLowerCase()]) continue; // never the avatar/photo
-          paintBg(el, RED);
+          paintBg(el, RED, keepImage);
           if (el.shadowRoot) walk(el.shadowRoot);
         }
       };
@@ -894,14 +937,25 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     // A glyph carrier = an svg/img, or any element whose background is a
     // url()/data image (that's how YouTube draws the bell sprite). If
     // none survived, paint a white bell over the red pill ourselves.
-    const hasGlyph = !!bell.querySelector('svg, img, picture') ||
-      Array.prototype.some.call(bell.querySelectorAll('*'), (el) => {
+    // v38: also look INSIDE shadow roots — the 2026 glyph can be an
+    // <svg> parked in a shadow root, which the old flat light-DOM check
+    // missed, so the fallback bell got double-painted over the real one.
+    const glyphIn = (scope) => {
+      if (!scope || !scope.querySelectorAll) return false;
+      for (const el of scope.querySelectorAll('svg, img, picture')) {
+        if (el.id === 'psw-bell-fallback') continue;
+        return true;
+      }
+      for (const el of scope.querySelectorAll('*')) {
         try {
           const bi = getComputedStyle(el).backgroundImage;
-          return !!bi && bi !== 'none' && (bi.indexOf('url(') !== -1 || bi.indexOf('data:') !== -1);
-        } catch (e) { return false; }
-      });
-    if (hasGlyph) return;
+          if (bi && bi !== 'none' && (bi.indexOf('url(') !== -1 || bi.indexOf('data:') !== -1)) return true;
+        } catch (e) { /* keep looking */ }
+        if (el.shadowRoot && glyphIn(el.shadowRoot)) return true;
+      }
+      return false;
+    };
+    if (glyphIn(bell)) return;
     if (bell.querySelector('#psw-bell-fallback')) return;
     const ns = 'http://www.w3.org/2000/svg';
     const fb = document.createElementNS(ns, 'svg');

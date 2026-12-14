@@ -756,4 +756,41 @@ ytd-feed-filter-panel-renderer,
   ::backdrop {
     background: transparent !important;
   }
+
+  /* ---------------- v38: final hot-pink + outline pass ---------------
+     The last spots still washed out over the bright key art: the 2026
+     up-next row TITLES and the shelf headers / subtext ("Mix – ...",
+     "Watch next"). Hot pink + the proven 4-direction dark halo = a
+     hard outline behind every glyph, no blur. Counts stay neon purple
+     (content.js re-pins those leaves inline after this) and comments
+     stay red — those rules are untouched. */
+  yt-compact-video-view-model,
+  yt-compact-video-view-model *,
+  [class*="omactVideo"] h1,
+  [class*="omactVideo"] h1 *,
+  [class*="omactVideo"] h2,
+  [class*="omactVideo"] h2 *,
+  [class*="omactVideo"] h3,
+  [class*="omactVideo"] h3 *,
+  [class*="omactVideo"] [class*="itle" i],
+  [class*="omactVideo"] [class*="itle" i] *,
+  [class*="extVideo" i] h1,
+  [class*="extVideo" i] h1 *,
+  [class*="extVideo" i] h3,
+  [class*="extVideo" i] h3 *,
+  [class*="atchNext" i] h1,
+  [class*="atchNext" i] h1 *,
+  [class*="atchNext" i] h2,
+  [class*="atchNext" i] h2 *,
+  [class*="atchNext" i] [class*="helf" i],
+  [class*="atchNext" i] [class*="helf" i] *,
+  [class*="helfHeader" i],
+  [class*="helfHeader" i] *,
+  [class*="helfTitle" i],
+  [class*="helfTitle" i] *,
+  [class*="helfSubtitle" i],
+  [class*="helfSubtitle" i] * {
+    color: #ff2e92 !important;
+    text-shadow: -1px -1px 0 rgba(20, 4, 12, 0.9), 1px -1px 0 rgba(20, 4, 12, 0.9), -1px 1px 0 rgba(20, 4, 12, 0.9), 1px 1px 0 rgba(20, 4, 12, 0.9);
+  }
 }

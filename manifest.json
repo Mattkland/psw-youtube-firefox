@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Panty & Stocking YouTube (Floorp)",
-  "version": "1.2.7",
+  "version": "1.2.8",
   "description": "Restyles YouTube with a Panty & Stocking with Garterbelt x early-2000s web aesthetic. Candy pink, checkerboard, halos, sparkles!!",
   "browser_specific_settings": {
     "gecko": {

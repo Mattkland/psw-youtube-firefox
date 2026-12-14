@@ -841,6 +841,34 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     return /notification/i.test(meta);
   }
 
+  // v39 (Floorp bell "red box" fix): the live DOM probe showed EVERY node
+  // of the bell's icon chain got the red background pinned inline:
+  //   yt-icon-badge-shape > div.ytSpecIconBadgeShapeHost > div...Icon
+  //   > span.ytIconWrapperHost > span.yt-icon-shape > div(100%x100%)
+  //   > svg > path
+  // In Floorp (Gecko) that chain renders as a SOLID RED SQUARE around
+  // the thin white bell glyph -> "the bell turns into a box" (refresh
+  // temporarily restores it until the next re-render repaints it).
+  // Fix: for the bell target, paint ONLY the button shell (root,
+  // yt-icon-button, button, hover/tooltip layers) and never the icon
+  // chain — the white bell then sits straight on the red button.
+  const BELL_GLYPH_TAGS = { svg: 1, path: 1, g: 1, circle: 1, rect: 1, line: 1, ellipse: 1, polygon: 1, polyline: 1, image: 1 };
+  const BELL_ICON_CLASS_RE = /yticonbadge|iconbadge|badge-?shape|iconwrapperhost|iconwrapper|yt-icon-shape|icon-shape|yticonshape/i;
+
+  function isBellGlyphEl(el) {
+    if (!el || !el.tagName) return false;
+    const tag = (el.tagName || '').toLowerCase();
+    if (BELL_GLYPH_TAGS[tag]) return true;
+    if (BELL_ICON_CLASS_RE.test(classNameStr(el))) return true;
+    // The plain <div> that directly hosts the <svg> (100%x100%, fill:currentcolor)
+    if (el.children) {
+      for (const c of el.children) {
+        if ((c.tagName || '').toLowerCase() === 'svg') return true;
+      }
+    }
+    return false;
+  }
+
   function themeTopbarButtons() {
     if (!document.body) return 0;
     let n = 0;
@@ -850,9 +878,11 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
         paintBg(node, RED, keepImage);
         if (!node.querySelectorAll) return;
         for (const el of node.querySelectorAll('*')) {
-          if (TOPBAR_SKIP_TAGS[(el.tagName || '').toLowerCase()]) continue; // never the avatar/photo
+          const tag = (el.tagName || '').toLowerCase();
+          if (TOPBAR_SKIP_TAGS[tag]) continue; // never the avatar/photo
+          if (keepImage && isBellGlyphEl(el)) continue; // v39: never paint the bell's icon chain
           paintBg(el, RED, keepImage);
-          if (el.shadowRoot) walk(el.shadowRoot);
+          if (el.shadowRoot && !(keepImage && isBellGlyphEl(el))) walk(el.shadowRoot);
         }
       };
       walk(target);

@@ -21,7 +21,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
   // far more reliable than a 750 KB base64 data-uri.
   const ART_URL = chrome.runtime.getURL('keyart.jpg');
   const PINK = '#ff8fc0';
-  const VERSION = 'v41-sidebar-rows';
+  const VERSION = 'v42-sidebar-shadow';
 
   let link = null;
   let decor = null;
@@ -1618,64 +1618,79 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     return nodes;
   }
 
-  // ---------------- v40: watch sidebar readability -----------------
+  // ---------------- v42: watch sidebar readability -----------------
   // The up-next / playlist panel on the right of the watch page keeps
   // getting washed out over the bright key art: row TITLES come through
   // hot pink from CSS, but the channel NAMES, the panel header ("Mix – …"),
-  // the subtitle, and the bottom tabs hydrate their text LATE (into shadow
-  // roots / text nodes) — after the last light-DOM retheme already ran —
-  // so the inline pin never reaches them and they stay pale. This re-pins
-  // the whole panel inline across open shadow roots; it runs from the 2s
-  // watch-net tick (see startWatchNet) and from retheme(). It is idempotent:
-  // re-setting the same inline values is a visual no-op, so running it
-  // every 2s costs nothing. purpleifyMeta() right after keeps any
-  // view-count / date text in neon purple.
+  // and the "All / Related / For you" tabs hydrate their text LATE — into
+  // OPEN SHADOW ROOTS that querySelectorAll() cannot see. v40/v41 hunted
+  // for the panel in the light DOM and gated on rows it could never
+  // count, so it silently did nothing. v42 pins the CONTENT where it
+  // actually lives: rows, tabs and header are located with a
+  // shadow-piercing walk (the same traversal pinCard() uses when
+  // painting), then painted inline — hot pink with the glow outline,
+  // and purpleifyMeta() keeps view-count / date leaves in neon purple.
+  // It runs from the 2s watch-net tick (see startWatchNet) and from
+  // retheme(); re-setting the same inline values is a visual no-op, so
+  // the repeated cost is small.
   // 2026 sidebar rows are yt-lockup-view-model (the same component as
   // the home feed — probed live on the watch page: 20 lockups inside
-  // ytd-watch-next-secondary-results-renderer, names + counts inside
+  // the panel's shadow tree, names + counts inside
   // yt-content-metadata-view-model). The compact-video names are the
   // older builds — accept both.
   const SIDEBAR_ROW_SEL = 'yt-lockup-view-model, yt-lockup-metadata-view-model, '
     + 'yt-content-metadata-view-model, yt-compact-video-view-model, '
     + 'ytd-compact-video-renderer, [class*="omactVideo" i]';
+  const SIDEBAR_TAB_SEL = 'yt-chip-cloud-renderer, yt-chip-cloud-chip-renderer, [class*="hipCloud" i]';
+  const SIDEBAR_HEAD_SEL = 'ytd-playlist-header-renderer, [class*="playlistHeader" i]';
 
-  function findSidebarPanels() {
-    const cands = [];
-    const push = (el) => { if (el && el.querySelectorAll && cands.indexOf(el) === -1) cands.push(el); };
-    for (const el of document.querySelectorAll(
-      'ytd-watch-next-secondary-results-renderer, [class*="atchNext" i], [class*="econdaryResults" i], [class*="atchSecondary" i]'
-    )) {
-      // must actually hold sidebar rows — never paint the whole page
-      if (el.querySelector(SIDEBAR_ROW_SEL)) push(el);
-    }
-    // keep only the innermost panels (drop any that contains another)
-    const out = cands.filter((a) => !cands.some((b) => b !== a && a.contains(b)));
-    if (out.length) return out;
-    // last resort: climb from a row to its nearest scrollable ancestor
-    const row = document.querySelector(SIDEBAR_ROW_SEL);
-    if (!row) return [];
-    let el = row;
-    while (el && el.parentElement) {
-      el = el.parentElement;
-      let scrollable = false;
-      try { scrollable = el.scrollHeight > el.clientHeight + 40; } catch (e) {}
-      if (scrollable) break;
-    }
-    return [el];
+  // v42: querySelectorAll() stops at shadow roots, but the 2026 watch
+  // sidebar nests its rows inside OPEN shadow roots (probed live: 20
+  // lockups in the panel's shadow tree, 0 in the light DOM — which is
+  // exactly why the v41 panel gate counted zero rows and bailed out).
+  // Walk open shadow roots while searching, too — the same traversal
+  // pinCard() uses when painting, so anything found here is paintable.
+  function findInDoc(sel) {
+    const out = [];
+    const visit = (root) => {
+      if (!root || !root.querySelectorAll) return;
+      let found, all;
+      try { found = root.querySelectorAll(sel); } catch (e) { found = []; }
+      for (const el of found) if (out.indexOf(el) === -1) out.push(el);
+      try { all = root.querySelectorAll('*'); } catch (e) { all = []; }
+      for (const el of all) if (el.shadowRoot) visit(el.shadowRoot);
+    };
+    visit(document);
+    return out;
   }
 
   function pinkifyWatchSidebar() {
     if (!document.body) return 0;
-    const panels = findSidebarPanels();
-    if (!panels.length) return 0;
     const ink = isDarkMode() ? INK_HOT : INK_INK;
-    let inked = 0, meta = 0;
-    for (const p of panels) {
-      inked += pinCard(p, ink);
-      meta += purpleifyMeta(p);
+    const isWatch = !!document.querySelector('ytd-watch-flexy');
+    let inked = 0, meta = 0, nodes = 0;
+    // v42: pin the ROWS wherever they live (light DOM or shadow tree).
+    // On the watch page the lockup rows ARE the sidebar; on other pages
+    // this is the same as what pinkifyFeed() does for the home feed, so
+    // the colors stay consistent either way.
+    const rows = findInDoc(SIDEBAR_ROW_SEL);
+    for (const r of rows) { inked += pinCard(r, ink); meta += purpleifyMeta(r); nodes++; }
+    if (isWatch) {
+      // "All / Related / For you" tabs
+      for (const t of findInDoc(SIDEBAR_TAB_SEL)) {
+        if (rows.indexOf(t) !== -1) continue;
+        inked += pinCard(t, ink); nodes++;
+      }
+      // "Mix – …" playlist header (older tag; if the 2026 build renamed
+      // it this list simply misses it — probe for the new name if the
+      // header is still pale)
+      for (const h of findInDoc(SIDEBAR_HEAD_SEL)) {
+        if (rows.indexOf(h) !== -1) continue;
+        inked += pinCard(h, ink); nodes++;
+      }
     }
-    if (inked) console.log('[PSW] watch sidebar pinned: ' + panels.length + ' panel(s), ' + inked + ' element(s) hot pink, ' + meta + ' metadata element(s) purple');
-    return panels.length;
+    if (inked) console.log('[PSW] watch sidebar pinned: ' + nodes + ' node(s), ' + inked + ' element(s) hot pink, ' + meta + ' metadata element(s) purple');
+    return nodes;
   }
 
   // ---------------- watch page style guard (the "stick") -----------
@@ -1816,7 +1831,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     if (document.body) {
       for (const card of document.querySelectorAll(CARD_SELECTOR)) clear(card);
       for (const c of document.querySelectorAll(COMMENT_SELECTOR)) clear(c);
-      for (const p of findSidebarPanels()) clear(p);
+      for (const p of findInDoc(SIDEBAR_ROW_SEL + ', ' + SIDEBAR_TAB_SEL + ', ' + SIDEBAR_HEAD_SEL)) clear(p);
       unpinTopbarButtons();
       unpinHamburger();
       unpinSubscribeRow();

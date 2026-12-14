@@ -21,7 +21,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
   // far more reliable than a 750 KB base64 data-uri.
   const ART_URL = chrome.runtime.getURL('keyart.jpg');
   const PINK = '#ff8fc0';
-  const VERSION = 'v36-ambient-dim';
+  const VERSION = 'v37-force-dark';
 
   let link = null;
   let decor = null;
@@ -1722,12 +1722,50 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     }
   }
 
+  // ---------------- force dark mode -------------------------------
+  // YouTube follows the SYSTEM color scheme, so on a light-mode OS
+  // the whole UI goes white and every neon color washes out. This
+  // theme is built for a dark UI, so while it is active we pin
+  // YouTube to its own dark palette (the `dark` attribute on <html>)
+  // no matter what the system says. When the extension is off we let
+  // the system theme rule again.
+  let darkObserver = null;
+
+  function forceDark(on) {
+    const html = document.documentElement;
+    if (!html) return;
+    if (on) {
+      html.setAttribute('dark', 'dark');
+      html.style.setProperty('color-scheme', 'dark');
+      if (!darkObserver) {
+        // YouTube strips the attribute whenever it re-evaluates the
+        // theme (page load, navigation, settings poll). Put it back.
+        darkObserver = new MutationObserver(() => {
+          if (!document.documentElement.hasAttribute('dark')) {
+            document.documentElement.setAttribute('dark', 'dark');
+          }
+          if (document.documentElement.style.getPropertyValue('color-scheme') !== 'dark') {
+            document.documentElement.style.setProperty('color-scheme', 'dark');
+          }
+        });
+        darkObserver.observe(html, { attributes: true, attributeFilter: ['dark', 'style'] });
+      }
+      console.log('[PSW] dark mode pinned (light-mode-proof)');
+    } else if (darkObserver) {
+      darkObserver.disconnect();
+      darkObserver = null;
+      if (html.hasAttribute('dark')) html.removeAttribute('dark');
+      html.style.removeProperty('color-scheme');
+    }
+  }
+
   // ---------------- enable / disable -------------------------------
   function enable() {
     injectCss();
     buildDecor();
     updateDecorFullscreen();
     document.documentElement.classList.add('psw-on');
+    forceDark(true);
     applyArt();
     startFeedWatcher();
     console.log('[PSW] Panty & Stocking theme ' + VERSION + ' active');
@@ -1752,6 +1790,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     removeCss();
     clearDecor();
     stopFeedWatcher();
+    forceDark(false);
   }
 
   // --- boot: apply saved preference --------------------------------

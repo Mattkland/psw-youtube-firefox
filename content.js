@@ -21,7 +21,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
   // far more reliable than a 750 KB base64 data-uri.
   const ART_URL = chrome.runtime.getURL('keyart.jpg');
   const PINK = '#ff8fc0';
-  const VERSION = 'v38-readability';
+  const VERSION = 'v40-watch-sidebar';
 
   let link = null;
   let decor = null;
@@ -1617,6 +1617,57 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     return nodes;
   }
 
+  // ---------------- v40: watch sidebar readability -----------------
+  // The up-next / playlist panel on the right of the watch page keeps
+  // getting washed out over the bright key art: row TITLES come through
+  // hot pink from CSS, but the channel NAMES, the panel header ("Mix – …"),
+  // the subtitle, and the bottom tabs hydrate their text LATE (into shadow
+  // roots / text nodes) — after the last light-DOM retheme already ran —
+  // so the inline pin never reaches them and they stay pale. This re-pins
+  // the whole panel inline across open shadow roots; it runs from the 2s
+  // watch-net tick (see startWatchNet) and from retheme(). It is idempotent:
+  // re-setting the same inline values is a visual no-op, so running it
+  // every 2s costs nothing. purpleifyMeta() right after keeps any
+  // view-count / date text in neon purple.
+  function findSidebarPanels() {
+    const cands = [];
+    const push = (el) => { if (el && el.querySelectorAll && cands.indexOf(el) === -1) cands.push(el); };
+    for (const el of document.querySelectorAll(
+      'ytd-watch-next-secondary-results-renderer, [class*="atchNext" i], [class*="econdaryResults" i], [class*="atchSecondary" i]'
+    )) {
+      // must actually hold sidebar rows — never paint the whole page
+      if (el.querySelector('yt-compact-video-view-model, ytd-compact-video-renderer, [class*="omactVideo" i]')) push(el);
+    }
+    // keep only the innermost panels (drop any that contains another)
+    const out = cands.filter((a) => !cands.some((b) => b !== a && a.contains(b)));
+    if (out.length) return out;
+    // last resort: climb from a row to its nearest scrollable ancestor
+    const row = document.querySelector('yt-compact-video-view-model, ytd-compact-video-renderer, [class*="omactVideo" i]');
+    if (!row) return [];
+    let el = row;
+    while (el && el.parentElement) {
+      el = el.parentElement;
+      let scrollable = false;
+      try { scrollable = el.scrollHeight > el.clientHeight + 40; } catch (e) {}
+      if (scrollable) break;
+    }
+    return [el];
+  }
+
+  function pinkifyWatchSidebar() {
+    if (!document.body) return 0;
+    const panels = findSidebarPanels();
+    if (!panels.length) return 0;
+    const ink = isDarkMode() ? INK_HOT : INK_INK;
+    let inked = 0, meta = 0;
+    for (const p of panels) {
+      inked += pinCard(p, ink);
+      meta += purpleifyMeta(p);
+    }
+    if (inked) console.log('[PSW] watch sidebar pinned: ' + panels.length + ' panel(s), ' + inked + ' element(s) hot pink, ' + meta + ' metadata element(s) purple');
+    return panels.length;
+  }
+
   // ---------------- watch page style guard (the "stick") -----------
   // The dark box is painted by YouTube AFTER load (runtime dark tokens
   // → inline styles / late class swaps), so the wallpaper shows first
@@ -1690,6 +1741,9 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
       // filtered before any getComputedStyle, so the idle cost is
       // small, and this is what finally chases the late fade-in.
       if (document.querySelector('ytd-watch-flexy')) clearWatchDark();
+      // v40: sidebar names/header hydrate late — re-pin the panel inline
+      // every tick (idempotent, so an idle cost of a few hundred nodes).
+      if (document.querySelector('ytd-watch-flexy')) pinkifyWatchSidebar();
     }, 2000);
     if (document.head && !headObserver) {
       headObserver = new MutationObserver(markWatchDirty);
@@ -1716,7 +1770,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
 
   function startFeedWatcher() {
     if (feedObserver || !document.body) return;
-    const retheme = () => { pinkifyFeed(); pinkifyWatchTitle(); blueifyComments(); clearWatchDark(); themeMiniplayer(); themeTopbarButtons(); paintMicButton(); pinkifyHamburger(); paintSubscribeRow(); };
+    const retheme = () => { pinkifyFeed(); pinkifyWatchTitle(); pinkifyWatchSidebar(); blueifyComments(); clearWatchDark(); themeMiniplayer(); themeTopbarButtons(); paintMicButton(); pinkifyHamburger(); paintSubscribeRow(); };
     retheme();
     let timer = null;
     feedObserver = new MutationObserver(() => {
@@ -1752,6 +1806,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     if (document.body) {
       for (const card of document.querySelectorAll(CARD_SELECTOR)) clear(card);
       for (const c of document.querySelectorAll(COMMENT_SELECTOR)) clear(c);
+      for (const p of findSidebarPanels()) clear(p);
       unpinTopbarButtons();
       unpinHamburger();
       unpinSubscribeRow();
@@ -1861,6 +1916,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     setTimeout(pinkifyHamburger, 900);
     setTimeout(paintSubscribeRow, 900);
     setTimeout(paintShells, 1200);
+    setTimeout(pinkifyWatchSidebar, 1600);
     setTimeout(themeTopbarButtons, 2800);
     setTimeout(paintMicButton, 2800);
     setTimeout(pinkifyHamburger, 2800);

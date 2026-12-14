@@ -23,12 +23,29 @@ web aesthetics. Best viewed at 800×600 (but it works at any res, obviously).
 - **Neon dark mode** — when your OS is in dark mode, it switches to a
   neon-pink-on-plum variant.
 
-## Install (unpacked)
+## Install (Firefox / Floorp)
 
-1. Open `chrome://extensions` (or `edge://extensions` / `brave://extensions`).
-2. Turn on **Developer mode** (top-right).
-3. Click **Load unpacked** and select this folder (`panty-stocking-youtube/`).
-4. Go to [youtube.com](https://www.youtube.com). It's pink now.
+### Easiest — from the store (signed & permanent)
+Install **Panty & Stocking YouTube Theme** from the
+[Firefox Add-ons site](https://addons.mozilla.org/). Mozilla signs it,
+so it installs cleanly and survives restarts.
+
+### From a release zip
+1. Download a zip from the [Releases page](../../releases).
+2. Open `about:addons` → gear icon ⚙️ → **Install Add-on From File…**
+   → pick the zip.
+3. ⚠️ Regular Firefox/Floorp only accept **Mozilla-signed** zips. The
+   copy from the Add-ons site is signed; a raw zip from here is not —
+   use the developer install below for that one.
+
+### Developer install (no signing needed)
+1. Unzip a release (or use this folder as-is).
+2. Open `about:debugging#/runtime/this-firefox` →
+   **Load Temporary Add-on…** → pick the folder's `manifest.json`.
+3. Works instantly! "Temporary" means it resets on browser restart.
+   On Firefox **Developer Edition / Nightly / ESR** you can make it
+   permanent: set `xpinstall.signatures.required` to `false` in
+   `about:config` first.
 
 ## Usage
 

@@ -34,9 +34,9 @@ so it installs cleanly and survives restarts.
 1. Download a zip from the [Releases page](../../releases).
 2. Open `about:addons` → gear icon ⚙️ → **Install Add-on From File…**
    → pick the zip.
-3. ⚠️ Regular Firefox/Floorp only accept **Mozilla-signed** zips. The
-   copy from the Add-ons site is signed; a raw zip from here is not —
-   use the developer install below for that one.
+3. ✅ **Floorp:** works as-is — permanent install, no signing needed.
+   ⚠️ **Regular Firefox:** only accepts **Mozilla-signed** zips — use
+   the copy from the Add-ons site, or the developer install below.
 
 ### Developer install (no signing needed)
 1. Unzip a release (or use this folder as-is).

@@ -21,7 +21,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
   // far more reliable than a 750 KB base64 data-uri.
   const ART_URL = chrome.runtime.getURL('keyart.jpg');
   const PINK = '#ff8fc0';
-  const VERSION = 'v40-watch-sidebar';
+  const VERSION = 'v41-sidebar-rows';
 
   let link = null;
   let decor = null;
@@ -679,6 +679,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     const s = t.trim();
     if (s.length > 60) return false;
     return /\b\d[\d,\.]*\s*(k|m|b)?\s*views?\b/i.test(s) ||
+      /\b\d[\d,\.]*\s*(k|m|b)\b/i.test(s) ||
       /\b(ago|today|yesterday)\b/i.test(s) ||
       /\b(premiered|streamed)\b/i.test(s);
   }
@@ -1629,6 +1630,15 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
   // re-setting the same inline values is a visual no-op, so running it
   // every 2s costs nothing. purpleifyMeta() right after keeps any
   // view-count / date text in neon purple.
+  // 2026 sidebar rows are yt-lockup-view-model (the same component as
+  // the home feed — probed live on the watch page: 20 lockups inside
+  // ytd-watch-next-secondary-results-renderer, names + counts inside
+  // yt-content-metadata-view-model). The compact-video names are the
+  // older builds — accept both.
+  const SIDEBAR_ROW_SEL = 'yt-lockup-view-model, yt-lockup-metadata-view-model, '
+    + 'yt-content-metadata-view-model, yt-compact-video-view-model, '
+    + 'ytd-compact-video-renderer, [class*="omactVideo" i]';
+
   function findSidebarPanels() {
     const cands = [];
     const push = (el) => { if (el && el.querySelectorAll && cands.indexOf(el) === -1) cands.push(el); };
@@ -1636,13 +1646,13 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
       'ytd-watch-next-secondary-results-renderer, [class*="atchNext" i], [class*="econdaryResults" i], [class*="atchSecondary" i]'
     )) {
       // must actually hold sidebar rows — never paint the whole page
-      if (el.querySelector('yt-compact-video-view-model, ytd-compact-video-renderer, [class*="omactVideo" i]')) push(el);
+      if (el.querySelector(SIDEBAR_ROW_SEL)) push(el);
     }
     // keep only the innermost panels (drop any that contains another)
     const out = cands.filter((a) => !cands.some((b) => b !== a && a.contains(b)));
     if (out.length) return out;
     // last resort: climb from a row to its nearest scrollable ancestor
-    const row = document.querySelector('yt-compact-video-view-model, ytd-compact-video-renderer, [class*="omactVideo" i]');
+    const row = document.querySelector(SIDEBAR_ROW_SEL);
     if (!row) return [];
     let el = row;
     while (el && el.parentElement) {

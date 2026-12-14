@@ -21,7 +21,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
   // far more reliable than a 750 KB base64 data-uri.
   const ART_URL = chrome.runtime.getURL('keyart.jpg');
   const PINK = '#ff8fc0';
-  const VERSION = 'v42-sidebar-shadow';
+  const VERSION = 'v43-guide-trans';
 
   let link = null;
   let decor = null;
@@ -1758,6 +1758,9 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
       if (onWatchPage()) huntDarkBands();
       // the dock appears on ANY page (home feed included) — no gate
       themeMiniplayer();
+      // v43: the subscriptions rail is on every page too — re-pin
+      // its text inline (idempotent, cheap: a few dozen nodes).
+      pinGuide();
       // v28: run the flexy-scoped net EVERY tick, not only when a
       // mutation observer fired. The 2026 dark box fades in from
       // INSIDE a shadow root — no light-DOM observer (head, root,
@@ -1793,9 +1796,36 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     watchDirty = false;
   }
 
+  // ---------------- v43: subscriptions rail -> transparent + readable
+  // The left rail (nav + subscribed channels) used to get an opaque
+  // slab from theme.css (the friend's "all white" sidebar) — now
+  // transparent, so the key art shows through like the rest of the
+  // app. Its text lives in the guide's shadow tree, where light-DOM
+  // CSS can't reach it, so pin it inline with the same proven walk
+  // pinCard() uses: hot pink + glow (dark UI) / dark plum (light UI).
+  function pinGuide() {
+    if (!document.body) return 0;
+    const ink = isDarkMode() ? INK_HOT : INK_INK;
+    const roots = [];
+    const push = (el) => { if (el && roots.indexOf(el) === -1) roots.push(el); };
+    push(document.getElementById('guide'));
+    push(document.getElementById('mini-guide'));
+    for (const el of document.querySelectorAll('ytd-guide-renderer, ytd-miniguide-renderer, ytd-guide-view-model')) push(el);
+    if (!roots.length) {
+      // 2026 build may have renamed the rail's ids — hunt for it in
+      // shadow roots too (findInDoc pierces open roots).
+      for (const el of findInDoc('ytd-guide-renderer, ytd-miniguide-renderer, ytd-guide-view-model, [id*="guide" i]')) push(el);
+    }
+    if (!roots.length) return 0;
+    let inked = 0;
+    for (const r of roots) inked += pinCard(r, ink);
+    console.log('[PSW] subscriptions rail pinned: ' + roots.length + ' rail(s), ' + inked + ' element(s) ' + ink);
+    return roots.length;
+  }
+
   function startFeedWatcher() {
     if (feedObserver || !document.body) return;
-    const retheme = () => { pinkifyFeed(); pinkifyWatchTitle(); pinkifyWatchSidebar(); blueifyComments(); clearWatchDark(); themeMiniplayer(); themeTopbarButtons(); paintMicButton(); pinkifyHamburger(); paintSubscribeRow(); };
+    const retheme = () => { pinkifyFeed(); pinkifyWatchTitle(); pinkifyWatchSidebar(); blueifyComments(); clearWatchDark(); themeMiniplayer(); themeTopbarButtons(); paintMicButton(); pinkifyHamburger(); paintSubscribeRow(); pinGuide(); };
     retheme();
     let timer = null;
     feedObserver = new MutationObserver(() => {
@@ -1832,6 +1862,10 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
       for (const card of document.querySelectorAll(CARD_SELECTOR)) clear(card);
       for (const c of document.querySelectorAll(COMMENT_SELECTOR)) clear(c);
       for (const p of findInDoc(SIDEBAR_ROW_SEL + ', ' + SIDEBAR_TAB_SEL + ', ' + SIDEBAR_HEAD_SEL)) clear(p);
+      for (const gid of ['guide', 'mini-guide']) {
+        const g = document.getElementById(gid);
+        if (g) clear(g);
+      }
       unpinTopbarButtons();
       unpinHamburger();
       unpinSubscribeRow();
@@ -1942,10 +1976,12 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     setTimeout(paintSubscribeRow, 900);
     setTimeout(paintShells, 1200);
     setTimeout(pinkifyWatchSidebar, 1600);
+    setTimeout(pinGuide, 1600);
     setTimeout(themeTopbarButtons, 2800);
     setTimeout(paintMicButton, 2800);
     setTimeout(pinkifyHamburger, 2800);
     setTimeout(paintSubscribeRow, 2800);
+    setTimeout(pinGuide, 2800);
     setTimeout(paintShells, 4500);
     setTimeout(huntGray, 3200);
     setTimeout(diagFeed, 4200);

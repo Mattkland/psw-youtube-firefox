@@ -216,9 +216,21 @@ ytd-rich-grid-renderer:hover ytd-thumbnail {
 }
 
 /* ---------------- misc candy -------------------------------------- */
-#mini-guide-list,
-#guide-content {
-  background: linear-gradient(180deg, #fff5fa, #ffe9f4) !important;
+/* Left nav rail (Subscriptions): TRANSPARENT so the key art shows
+   through — the "all white slab" in the friend's screenshot was
+   this near-white gradient. The rail's text is pinned inline by
+   content.js (pinGuide), so it stays readable over the bright art. */
+#guide,
+#mini-guide,
+ytd-guide-renderer,
+ytd-miniguide-renderer,
+ytd-guide-view-model,
+#guide-content,
+#guide-links,
+#guide-links-2,
+#guide-footer,
+#mini-guide-list {
+  background: transparent !important;
 }
 a#logo,
 ytd-topbar-logo-renderer a {
@@ -341,10 +353,19 @@ ytd-feed-filter-panel-renderer,
     color: #ff4040 !important;
   }
 
-  /* left nav rail: keep it dark, not a light card */
-  #mini-guide-list,
-  #guide-content {
-    background: linear-gradient(180deg, #1c0a16, #241020) !important;
+  /* left nav rail: transparent so the key art shows through too
+     (pinGuide in content.js keeps the rail's text hot pink + glow) */
+  #guide,
+  #mini-guide,
+  ytd-guide-renderer,
+  ytd-miniguide-renderer,
+  ytd-guide-view-model,
+  #guide-content,
+  #guide-links,
+  #guide-links-2,
+  #guide-footer,
+  #mini-guide-list {
+    background: transparent !important;
   }
 
   /* ---------------- readable text over the bright art --------------
@@ -354,8 +375,8 @@ ytd-feed-filter-panel-renderer,
      hit the inner links
      and spans directly — YouTube declares its colors on those
      elements, and an inherited color from a parent never beats a
-     child's own declaration. The dark panels (nav rail, subs)
-     keep their own light text. */
+     child's own declaration. The subscriptions rail is transparent
+     now — pinGuide() in content.js keeps its text pink over the art. */
   #video-title,
   #video-title a,
   #video-title yt-formatted-string,

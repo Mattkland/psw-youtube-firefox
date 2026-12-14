@@ -567,6 +567,46 @@ ytd-feed-filter-panel-renderer,
     background-image: none !important;
   }
 
+  /* top bar: kill the dark band that appears when scrolling ---------
+     YouTube's header paints its own dark background + shadow once the
+     watch page is scrolled - that's the black bar across the top over
+     the key art. Force the whole banner transparent so the wallpaper
+     shows through, and give the search row a frosted dark-glass fill
+     so its white text still reads over the pink. The Create/bell/mic
+     neon pins are inline !important, so they always beat this. */
+  ytd-app #header,
+  ytd-app #header *,
+  ytd-app #masthead,
+  ytd-app #masthead *,
+  tp-yt-app-banner,
+  tp-yt-app-banner *,
+  ytd-appbar-renderer,
+  ytd-appbar-renderer *,
+  ytd-topbar-renderer,
+  ytd-topbar-renderer * {
+    background-color: transparent !important;
+  }
+  ytd-app #header,
+  tp-yt-app-banner,
+  ytd-topbar-renderer {
+    box-shadow: none !important;
+  }
+  /* search row: frosted glass so white placeholder text stays readable */
+  yt-searchbox,
+  yt-searchbox *,
+  ytd-searchbox,
+  ytd-searchbox * {
+    background-color: rgba(24, 8, 20, 0.55) !important;
+  }
+  /* guard: any suggestion/autocomplete dropdown inside the banner keeps
+     a near-solid dark fill (white suggestion text would die over pink) */
+  tp-yt-app-banner [class*="suggestion"],
+  tp-yt-app-banner [class*="autocomplete"],
+  tp-yt-app-banner [class*="dropdown"],
+  ytd-app #header [class*="suggestion"] {
+    background-color: rgba(24, 8, 20, 0.92) !important;
+  }
+
   /* top bar buttons: notifications + create -> neon red -------------
      Light-DOM fallback. The 2026 view-model build puts the white pill
      fills on inner shape nodes, several inside shadow roots page CSS

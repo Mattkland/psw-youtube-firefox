@@ -21,7 +21,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
   // far more reliable than a 750 KB base64 data-uri.
   const ART_URL = chrome.runtime.getURL('keyart.jpg');
   const PINK = '#ff8fc0';
-  const VERSION = 'v43-guide-trans';
+  const VERSION = 'v44-bell-white';
 
   let link = null;
   let decor = null;
@@ -870,6 +870,46 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     return false;
   }
 
+  // v44 (Floorp bell "red box" fix, part 2): make the white glyph
+  // bulletproof in BOTH engines. Whatever YouTube draws it with — an
+  // <svg> (fill: currentcolor), a background-image sprite, or a plain
+  // white background-color div — the icon chain's COLOR and FILL are
+  // pinned to white with !important, and nothing in the theme paints
+  // the chain's background anymore (v39 JS skip + v44 narrowed CSS).
+  // Red pill + white glyph, guaranteed, even when YouTube re-renders.
+  function forceBellGlyphWhite(bell) {
+    if (!bell) return 0;
+    let n = 0;
+    const isGlyphTag = (el) => !!BELL_GLYPH_TAGS[(el.tagName || '').toLowerCase()];
+    const pin = (el, force) => {
+      if (!el) return;
+      if (!force && !isBellGlyphEl(el) && !isGlyphTag(el)) return;
+      try {
+        if (styleOk(el)) {
+          el.style.setProperty('color', '#ffffff', 'important');
+          if (isGlyphTag(el)) el.style.setProperty('fill', '#ffffff', 'important');
+          n++;
+        } else if (el.setAttribute) {
+          let st = (el.getAttribute('style') || '') + 'color:#ffffff!important;';
+          if (isGlyphTag(el)) st += 'fill:#ffffff!important;';
+          el.setAttribute('style', st);
+          n++;
+        }
+      } catch (e) { /* ignore */ }
+    };
+    pin(bell, true); // root color cascades into any currentcolor glyph
+    const walk = (scope) => {
+      if (!scope.querySelectorAll) return;
+      for (const el of scope.querySelectorAll('*')) {
+        pin(el, false);
+        if (el.shadowRoot) walk(el.shadowRoot);
+      }
+    };
+    walk(bell);
+    if (bell.shadowRoot) walk(bell.shadowRoot);
+    return n;
+  }
+
   function themeTopbarButtons() {
     if (!document.body) return 0;
     let n = 0;
@@ -887,6 +927,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
         }
       };
       walk(target);
+      if (keepImage) forceBellGlyphWhite(target); // v44: pin the bell glyph white (Gecko)
       n++;
     }
     ensureBellIcon(); // safety net: the bell must never be a blank square
@@ -1017,12 +1058,21 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
       }
     };
     for (const target of collectTopbarTargets()) {
+      const isBell = isBellTarget(target);
       const walk = (node) => {
         clearBg(node);
+        if (isBell && styleOk(node)) {
+          node.style.removeProperty('color'); // v44: also un-pin the glyph pins
+          node.style.removeProperty('fill');
+        }
         if (!node.querySelectorAll) return;
         for (const el of node.querySelectorAll('*')) {
           if (TOPBAR_SKIP_TAGS[(el.tagName || '').toLowerCase()]) continue;
           clearBg(el);
+          if (isBell && isBellGlyphEl(el) && styleOk(el)) {
+            el.style.removeProperty('color'); // v44: also un-pin the glyph pins
+            el.style.removeProperty('fill');
+          }
           if (el.shadowRoot) walk(el.shadowRoot);
         }
       };

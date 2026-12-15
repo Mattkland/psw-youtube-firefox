@@ -634,13 +634,19 @@ ytd-feed-filter-panel-renderer,
      can't reach — content.js's themeTopbarButtons() pins those inline
      (the primary fix). Only the BACKGROUND is painted red: the
      "Create" text and bell icon keep their own colors so they stay
-     readable. The avatar photo has none of these selectors. */
+     readable. The avatar photo has none of these selectors.
+     v44 (Floorp bell "red box" fix): the bell rules dropped their bare
+     `*` descendant selectors — that rule painted EVERY node of the
+     icon chain red with !important, and in Floorp/Gecko the white
+     bell glyph is a white background-color node (the sprite reads as
+     'none'), so the paint swallowed the glyph into a red box (refresh
+     temporarily restored it). The inner pill is painted inline by
+     content.js, which skips the glyph chain and pins it white
+     (forceBellGlyphWhite). The Create button keeps its `*` rules — it
+     has no glyph, only white "Create" text. */
   ytd-notification-topbar-button-renderer,
-  ytd-notification-topbar-button-renderer *,
   [class*="otificationTopbar"],
-  [class*="otificationTopbar"] *,
   ytd-topbar-menu-button#notifications-button,
-  ytd-topbar-menu-button#notifications-button *,
   tp-yt-app-banner [class*="reate"],
   tp-yt-app-banner [class*="reate"] *,
   ytd-appbar-renderer [class*="reate"],

@@ -21,7 +21,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
   // far more reliable than a 750 KB base64 data-uri.
   const ART_URL = chrome.runtime.getURL('keyart.jpg');
   const PINK = '#ff8fc0';
-  const VERSION = 'v44-bell-white';
+  const VERSION = 'v54-green-text'; // v54: text-based name detection (no leaf requirement) + simple tag/class title guard
 
   let link = null;
   let decor = null;
@@ -610,6 +610,8 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
   const RED = '#ff4040';    // dark mode: hot red for the comment section
   const INK_META = '#bf5fff';       // dark mode: neon purple (views + dates)
   const INK_META_LIGHT = '#8a2be2'; // light mode: blue-violet
+  const INK_NAME_GREEN = '#39ff14';       // dark mode: neon green (creator names)
+  const INK_NAME_GREEN_LIGHT = '#0c8a2e'; // light mode: deep green (readable over bright art)
   const GLOW = '-1px -1px 0 rgba(20, 4, 12, 0.9), 1px -1px 0 rgba(20, 4, 12, 0.9), -1px 1px 0 rgba(20, 4, 12, 0.9), 1px 1px 0 rgba(20, 4, 12, 0.9)';
   const CARD_SELECTOR =
     'ytd-video-preview, ytd-video-preview-loader, ytd-video-renderer, ' +
@@ -618,7 +620,13 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     'ytd-reel-item-renderer, ytd-merchant-chip-renderer, ' +
     'yt-lockup-view-model, yt-lockup-metadata-view-model, ' +
     'yt-compact-video-view-model, ' +
-    '[class*="video-details"], [class*="ytLockupMetadata"]';
+    /* v47: playlist cards (home/search feed) — their channel/creator
+       name lives in the same yt-content-metadata-view-model box as
+       video lockups, so greenifyNames() picks it up too. */
+    'ytd-playlist-renderer, ytd-playlist-video-renderer, ' +
+    'yt-playlist-view-model, yt-compact-playlist-view-model, ' +
+    '[class*="video-details"], [class*="ytLockupMetadata"], ' +
+    '[class*="playlistRenderer" i], [class*="PlaylistViewModel" i]';
   // Comment section: a separate island. The body text lives inside shadow
   // roots that page CSS can't reach (only the light-DOM name links took the
   // neon blue from theme.css), so pin the whole comment island inline too.
@@ -681,7 +689,8 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     return /\b\d[\d,\.]*\s*(k|m|b)?\s*views?\b/i.test(s) ||
       /\b\d[\d,\.]*\s*(k|m|b)\b/i.test(s) ||
       /\b(ago|today|yesterday)\b/i.test(s) ||
-      /\b(premiered|streamed)\b/i.test(s);
+      /\b(premiered|streamed)\b/i.test(s) ||
+      /\b\d{1,3}:\d{2}(:\d{2})?\b/i.test(s); // v55: duration like "34:45" or "1:02:33"
   }
 
   function inHeading(el) {
@@ -737,6 +746,85 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
         }
         if (isMetaContainer(el)) { n += paintMetaTree(el); continue; }
         if (metaLeaf(el)) { pinInk(el, ink); n++; }
+        if (el.shadowRoot) visit(el.shadowRoot);
+      }
+    };
+    visit(root);
+    return n;
+  }
+
+  // v46: creator names in the watch sidebar -> neon green.
+  // The 2026 sidebar row puts the channel NAME and the view count in
+  // ONE yt-content-metadata-view-model box; pinCard() paints that box
+  // hot pink and purpleifyMeta() then re-pins ONLY the count/date
+  // leaves purple, leaving the NAME leaf pink. This pass runs LAST in
+  // pinkifyWatchSidebar(), so its green inline write is the one that
+  // sticks.
+  //
+  // v45 bug: the walk only looked for the metadata box in the LIGHT
+  // DOM of each row. But the rows themselves live inside OPEN shadow
+  // roots (findInDoc() pierces them; purpleifyMeta() has a generic
+  // shadow-root fallback for the same reason). When the metadata box
+  // was nested in a shadow root, greenifyNames() never reached it and
+  // painted zero leaves. v46 restores the generic shadow-piercing
+  // traversal while keeping the v45 scope: only green leaves inside
+  // the metadata box, never the video title (which is outside the box).
+  // v50: THE FIX. The 2026 build wraps the visible creator name in a
+  // nested <span> (e.g. <span class="ytAttributedStringHost"><span>Ebeneezer
+  // Don</span></span>), so the name span has children.length === 1 and our
+  // old leaf-only check (!el.children.length) REJECTED it — that's why the
+  // name stayed pink/purple while only some leaf names ("markie") turned
+  // green. The name is identified by its TEXT (not a count/date), not by
+  // whether it's a leaf. We green the name span AND any nested text span
+  // inside it so the visible text always takes the green.
+  // v51: BROADEN THE SCOPE. The Mix/playlist page uses a DIFFERENT
+  // container than yt-content-metadata-view-model, so scoping to that
+  // element missed the names. Instead, scan the ENTIRE card for any
+  // span whose text looks like a creator name (short, not a count/date).
+  // This catches any structure YouTube uses. We still green the name
+  // span AND its nested children so the visible text takes the green.
+  function greenifyNames(root) {
+    if (!root || !root.querySelectorAll) return 0;
+    const ink = isDarkMode() ? INK_NAME_GREEN : INK_NAME_GREEN_LIGHT;
+    // A span is the NAME when its text is NOT a view-count / relative-date
+    // and is short enough to be a channel/creator name.
+    const isNameSpan = (el) => {
+      const t = (el.textContent || '').trim();
+      if (!t) return false;
+      if (t.length > 60) return false; // not a name — too long
+      if (metaTextOk(t)) return false; // it's a view count or date
+      if (!/[\p{L}\p{N}]/u.test(t)) return false; // no letters/digits
+      // v57: skip video titles. The title span is INSIDE an <h3> or <a>
+      // that has a title-like class. The creator name span is NOT.
+      const tag = (el.tagName || '').toLowerCase();
+      if (tag === 'h3' || tag === 'h4') return false;
+      // Check if this element is inside a title container
+      const parent = el.parentElement;
+      if (parent) {
+        const pTag = (parent.tagName || '').toLowerCase();
+        const pCls = (parent.className || '').toString().toLowerCase();
+        if (pTag === 'a' || pTag === 'h3' || pTag === 'h4') return false;
+        if (/\btitle\b/.test(pCls)) return false;
+        // Check grandparent too (the <a> might wrap the <h3>)
+        const gp = parent.parentElement;
+        if (gp) {
+          const gpCls = (gp.className || '').toString().toLowerCase();
+          if (/\btitle\b/.test(gpCls)) return false;
+        }
+      }
+      return true;
+    };
+    let n = 0;
+    const visit = (scope) => {
+      if (!scope || !scope.querySelectorAll) return;
+      for (const el of scope.querySelectorAll('span, a, div')) {
+        if (isNameSpan(el)) {
+          pinInk(el, ink);
+          n++;
+          // Also green any nested text span inside the name
+          const inner = el.querySelectorAll('span');
+          for (const i of inner) pinInk(i, ink);
+        }
         if (el.shadowRoot) visit(el.shadowRoot);
       }
     };
@@ -1581,13 +1669,20 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
   function pinkifyFeed() {
     if (!document.body) return 0;
     const ink = isDarkMode() ? INK_HOT : INK_INK;
-    let n = 0, inked = 0, meta = 0;
-    for (const card of document.querySelectorAll(CARD_SELECTOR)) {
+    let n = 0, inked = 0, meta = 0, names = 0;
+    const cards = document.querySelectorAll(CARD_SELECTOR);
+    for (const card of cards) {
       n++;
       inked += pinCard(card, ink);
       meta += purpleifyMeta(card);
     }
-    if (n) console.log('[PSW] feed text pinned on ' + n + ' card(s), ' + inked + ' element(s), ' + meta + ' metadata element(s) purple');
+    // v47: creator names -> neon green on ALL feed cards (video lockups,
+    // channel cards, playlist cards). Runs LAST so its inline write
+    // beats the pink + purple passes above. greenifyNames() is scoped
+    // to yt-content-metadata-view-model boxes, so it never touches the
+    // card title — safe on every card type.
+    for (const card of cards) names += greenifyNames(card);
+    if (n) console.log('[PSW] feed text pinned on ' + n + ' card(s), ' + inked + ' element(s), ' + meta + ' metadata element(s) purple' + (names ? ', ' + names + ' name element(s) neon green' : ''));
     return n;
   }
 
@@ -1718,13 +1813,52 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
     if (!document.body) return 0;
     const ink = isDarkMode() ? INK_HOT : INK_INK;
     const isWatch = !!document.querySelector('ytd-watch-flexy');
-    let inked = 0, meta = 0, nodes = 0;
+    let inked = 0, meta = 0, nodes = 0, names = 0;
     // v42: pin the ROWS wherever they live (light DOM or shadow tree).
     // On the watch page the lockup rows ARE the sidebar; on other pages
     // this is the same as what pinkifyFeed() does for the home feed, so
     // the colors stay consistent either way.
     const rows = findInDoc(SIDEBAR_ROW_SEL);
     for (const r of rows) { inked += pinCard(r, ink); meta += purpleifyMeta(r); nodes++; }
+    // v43: creator names -> neon green (watch page only; runs LAST so
+    // its inline write beats the pink + purple passes above)
+    if (isWatch) {
+      for (const r of rows) {
+        names += greenifyNames(r);
+      }
+      console.log('[PSW] watch: ' + names + ' name(s) neon green');
+      // v62: check ALL CSS properties on the creator name that could affect appearance
+      const sidebar = document.querySelector('ytd-watch-next-secondary-results-renderer');
+      if (sidebar) {
+        console.log('[PSW-V62] === FULL STYLE DUMP ===');
+        const nameSpans = sidebar.querySelectorAll ? sidebar.querySelectorAll('yt-content-metadata-view-model span') : [];
+        let checked = 0;
+        for (const span of nameSpans) {
+          if (checked >= 1) break;
+          const t = (span.textContent || '').trim();
+          if (!t || t.length < 3 || metaTextOk(t)) continue;
+          const cs = getComputedStyle(span);
+          console.log('[PSW-V62] NAME: "' + t.slice(0,40) + '"');
+          console.log('[PSW-V62]   color: ' + cs.color);
+          console.log('[PSW-V62]   opacity: ' + cs.opacity);
+          console.log('[PSW-V62]   filter: ' + cs.filter);
+          console.log('[PSW-V62]   mix-blend-mode: ' + cs.mixBlendMode);
+          console.log('[PSW-V62]   background-color: ' + cs.backgroundColor);
+          console.log('[PSW-V62]   text-shadow: ' + cs.textShadow.slice(0,80));
+          console.log('[PSW-V62]   -webkit-text-fill-color: ' + cs.webkitTextFillColor);
+          // Check parent styles too
+          const parent = span.parentElement;
+          if (parent) {
+            const pcs = getComputedStyle(parent);
+            console.log('[PSW-V62]   PARENT color: ' + pcs.color);
+            console.log('[PSW-V62]   PARENT bg: ' + pcs.backgroundColor);
+            console.log('[PSW-V62]   PARENT opacity: ' + pcs.opacity);
+          }
+          checked++;
+        }
+        console.log('[PSW-V62] === END ===');
+      }
+    }
     if (isWatch) {
       // "All / Related / For you" tabs
       for (const t of findInDoc(SIDEBAR_TAB_SEL)) {
@@ -1739,7 +1873,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
         inked += pinCard(h, ink); nodes++;
       }
     }
-    if (inked) console.log('[PSW] watch sidebar pinned: ' + nodes + ' node(s), ' + inked + ' element(s) hot pink, ' + meta + ' metadata element(s) purple');
+    if (inked) console.log('[PSW] watch sidebar pinned: ' + nodes + ' node(s), ' + inked + ' element(s) hot pink, ' + meta + ' metadata element(s) purple' + (names ? ', ' + names + ' name element(s) neon green (v43)' : ''));
     return nodes;
   }
 

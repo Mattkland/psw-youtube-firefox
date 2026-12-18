@@ -21,7 +21,7 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
   // far more reliable than a 750 KB base64 data-uri.
   const ART_URL = chrome.runtime.getURL('keyart.jpg');
   const PINK = '#ff8fc0';
-  const VERSION = 'v54-green-text'; // v54: text-based name detection (no leaf requirement) + simple tag/class title guard
+  const VERSION = 'v67-playlist-green'; // v67: playlist panel creator names -> neon green (the missing piece!)
 
   let link = null;
   let decor = null;
@@ -814,16 +814,70 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
       }
       return true;
     };
+    // v64: paint the name span, its nested spans, and its ancestor
+    // chain green. ALSO: if the name lives inside a
+    // yt-content-metadata-view-model, inject a <style> with a CSS rule
+    // that targets the name by class/text — CSS beats inline on the
+    // element itself when the element's own style is overridden by
+    // YouTube's runtime tokens (the "computed green, renders grey" bug).
+    const paintNameChain = (nameEl) => {
+      pinInk(nameEl, ink);
+      // Green any nested spans inside the name
+      if (nameEl.querySelectorAll) {
+        const inner = nameEl.querySelectorAll('span');
+        for (const i of inner) pinInk(i, ink);
+      }
+      // Walk UP the ancestor chain and green each ancestor too.
+      let anc = nameEl.parentElement;
+      let hops = 0;
+      while (anc && hops < 10) {
+        const tag = (anc.tagName || '').toLowerCase();
+        let cls = '';
+        try { cls = (anc.className || '').toString().toLowerCase(); } catch (e) { cls = ''; }
+        if (tag === 'h3' || tag === 'h4' || /\btitle\b/.test(cls) || tag === 'a') break;
+        if (anc === root) break;
+        pinInk(anc, ink);
+        anc = anc.parentElement || (anc.getRootNode && anc.getRootNode().host) || null;
+        hops++;
+      }
+      // v64: CSS-level force — inject a <style> that targets this exact
+      // element's class chain inside the metadata box. This beats
+      // YouTube's runtime inline tokens that can override our inline.
+      injectNameStyle(nameEl, ink);
+    };
+
+    // v64: inject a <style> element with a rule that targets the name
+    // span by its class inside yt-content-metadata-view-model. This is
+    // the nuclear option: even if YouTube's runtime CSS tokens override
+    // our inline style, a matching CSS rule with !important on the
+    // SAME specificity level wins because it's in the document's style
+    // sheet (and we re-inject on every paint pass).
+    let _nameStyleEl = null;
+    function injectNameStyle(nameEl, ink) {
+      let cls = '';
+      try { cls = classNameStr(nameEl).trim(); } catch (e) { cls = ''; }
+      if (!cls) return;
+      // Build a selector: yt-content-metadata-view-model > div > span.<cls>
+      // Use the class as-is; add !important color.
+      const sel = 'yt-content-metadata-view-model span.' + cls.replace(/\s+/g, ' span.').replace(/["'\\]/g, '');
+      if (!_nameStyleEl || !_nameStyleEl.parentNode) {
+        _nameStyleEl = document.createElement('style');
+        _nameStyleEl.id = 'psw-v64-name-style';
+        (document.head || document.documentElement).appendChild(_nameStyleEl);
+      }
+      const rule = sel + '{color:' + ink + '!important;-webkit-text-fill-color:' + ink + '!important;}';
+      if (_nameStyleEl.textContent.indexOf(rule) === -1) {
+        _nameStyleEl.textContent += '\n' + rule;
+      }
+    }
+
     let n = 0;
     const visit = (scope) => {
       if (!scope || !scope.querySelectorAll) return;
       for (const el of scope.querySelectorAll('span, a, div')) {
         if (isNameSpan(el)) {
-          pinInk(el, ink);
+          paintNameChain(el);
           n++;
-          // Also green any nested text span inside the name
-          const inner = el.querySelectorAll('span');
-          for (const i of inner) pinInk(i, ink);
         }
         if (el.shadowRoot) visit(el.shadowRoot);
       }
@@ -1827,36 +1881,48 @@ if (typeof chrome === 'undefined' && typeof browser !== 'undefined') {
         names += greenifyNames(r);
       }
       console.log('[PSW] watch: ' + names + ' name(s) neon green');
-      // v62: check ALL CSS properties on the creator name that could affect appearance
-      const sidebar = document.querySelector('ytd-watch-next-secondary-results-renderer');
-      if (sidebar) {
-        console.log('[PSW-V62] === FULL STYLE DUMP ===');
-        const nameSpans = sidebar.querySelectorAll ? sidebar.querySelectorAll('yt-content-metadata-view-model span') : [];
-        let checked = 0;
-        for (const span of nameSpans) {
-          if (checked >= 1) break;
-          const t = (span.textContent || '').trim();
-          if (!t || t.length < 3 || metaTextOk(t)) continue;
-          const cs = getComputedStyle(span);
-          console.log('[PSW-V62] NAME: "' + t.slice(0,40) + '"');
-          console.log('[PSW-V62]   color: ' + cs.color);
-          console.log('[PSW-V62]   opacity: ' + cs.opacity);
-          console.log('[PSW-V62]   filter: ' + cs.filter);
-          console.log('[PSW-V62]   mix-blend-mode: ' + cs.mixBlendMode);
-          console.log('[PSW-V62]   background-color: ' + cs.backgroundColor);
-          console.log('[PSW-V62]   text-shadow: ' + cs.textShadow.slice(0,80));
-          console.log('[PSW-V62]   -webkit-text-fill-color: ' + cs.webkitTextFillColor);
-          // Check parent styles too
-          const parent = span.parentElement;
-          if (parent) {
-            const pcs = getComputedStyle(parent);
-            console.log('[PSW-V62]   PARENT color: ' + pcs.color);
-            console.log('[PSW-V62]   PARENT bg: ' + pcs.backgroundColor);
-            console.log('[PSW-V62]   PARENT opacity: ' + pcs.opacity);
+
+      // v67: THE PLAYLIST PANEL — the "Mix - ..." panel is a SEPARATE
+      // component (ytd-playlist-panel-renderer) that the sidebar walk
+      // above never touches. Find it and green ALL its creator names.
+      const playlistPanels = findInDoc('ytd-playlist-panel-renderer, yt-compact-playlist-view-model, [class*="playlistPanel" i], [class*="PlaylistPanel" i]');
+      let plNames = 0;
+      for (const panel of playlistPanels) {
+        plNames += greenifyNames(panel);
+      }
+      if (plNames) console.log('[PSW-V67] playlist panel: ' + plNames + ' name(s) neon green');
+
+      // v67 diagnostic: dump leaf text in the playlist panel
+      const pp = playlistPanels[0] || document.querySelector('ytd-playlist-panel-renderer');
+      if (pp) {
+        console.log('[PSW-V67] === PLAYLIST PANEL LEAF TEXT ===');
+        const all = [];
+        const walk = (scope) => {
+          if (!scope || !scope.querySelectorAll) return;
+          for (const el of scope.querySelectorAll('*')) {
+            all.push(el);
+            if (el.shadowRoot) walk(el.shadowRoot);
           }
-          checked++;
+        };
+        walk(pp);
+        const leaves = all.filter(el => {
+          const t = (el.textContent || '').trim();
+          return t && t.length >= 2 && t.length <= 50 && el.children.length === 0 && /[\p{L}]/u.test(t);
+        });
+        console.log('[PSW-V67] Total: ' + all.length + ', leaf text: ' + leaves.length);
+        for (let i = 0; i < Math.min(20, leaves.length); i++) {
+          const el = leaves[i];
+          const t = el.textContent.trim();
+          let cs;
+          try { cs = getComputedStyle(el); } catch(e) { continue; }
+          let cls = '';
+          try { cls = (el.className || '').toString().slice(0, 60); } catch(e) { cls = '?'; }
+          const inl = (el.getAttribute && el.getAttribute('style')) || '(none)';
+          console.log('[PSW-V67] ['+i+'] "'+t.slice(0,35)+'" <'+el.tagName+'> cls="'+cls+'" color='+cs.color+' inline='+inl.slice(0,50));
         }
-        console.log('[PSW-V62] === END ===');
+        console.log('[PSW-V67] === END ===');
+      } else {
+        console.log('[PSW-V67] No playlist panel found!');
       }
     }
     if (isWatch) {

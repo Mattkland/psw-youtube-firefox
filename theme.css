@@ -519,6 +519,24 @@ ytd-feed-filter-panel-renderer,
     text-shadow: -1px -1px 0 rgba(20, 4, 12, 0.9), 1px -1px 0 rgba(20, 4, 12, 0.9), -1px 1px 0 rgba(20, 4, 12, 0.9), 1px 1px 0 rgba(20, 4, 12, 0.9);
   }
 
+  /* v64: CREATOR NAME in sidebar/playlist rows -> neon green.
+     The creator name lives in yt-content-metadata-view-model (the first
+     metadata row inside yt-lockup-metadata-view-model). The view count
+     and date are in the SAME container but are separate leaf spans.
+     We target the name container specifically (NOT the title, NOT the
+     whole lockup) and force green. The inline greenifyNames() pass
+     also hits these elements for belt-and-braces. */
+  yt-content-metadata-view-model,
+  yt-content-metadata-view-model *,
+  yt-lockup-metadata-view-model > div:first-child,
+  yt-lockup-metadata-view-model > div:first-child *,
+  [class*="ytContentMetadata"],
+  [class*="ytContentMetadata"] * {
+    color: #39ff14 !important;
+    -webkit-text-fill-color: #39ff14 !important;
+    text-shadow: -1px -1px 0 rgba(20, 4, 12, 0.9), 1px -1px 0 rgba(20, 4, 12, 0.9), -1px 1px 0 rgba(20, 4, 12, 0.9), 1px 1px 0 rgba(20, 4, 12, 0.9);
+  }
+
   /* ---------------- WATCH PAGE SHELL: KEY-ART EVERYWHERE -------------
      In dark mode YouTube repaints the watch page's columns (the
      up-next list + the main column wrappers) with a solid dark

@@ -184,8 +184,8 @@ yt-searchbox [class*="search"] [class*="icon"] {
 ytd-searchbox button[aria-label*="Ask" i],
 yt-searchbox button[aria-label*="Ask" i],
 ytd-searchbox [class*="ask"] {
-  color: #39ff14 !important;
-  text-shadow: 0 0 3px rgba(0,0,0,0.85), 1px 1px 2px rgba(0,0,0,0.7) !important;
+  color: #ff2e92 !important;
+  text-shadow: 0 0 3px rgba(0,0,0,0.85) !important;
 }
 
 /* ---------------- video cards: tilt + candy glow ------------------ */

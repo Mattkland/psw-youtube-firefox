@@ -1096,69 +1096,64 @@
   }
 
 
-  // ---------------- search box: hot pink placeholder + magnifier ----
+
+  // ---------------- search box: colored placeholder + magnifier ----
   // The "Search or ask a question" placeholder and the magnifier
-  // icon get hot pink (#ff2e92) with a dark text-shadow outline so
-  // they pop against any wallpaper. The magnifier is a sprite /
-  // background-image node inside shadow roots, so we pin it inline.
+  // icon get theme-colored text with a dark outline so they pop
+  // against any wallpaper. Walks ALL shadow roots to find the
+  // actual <input> element (2026 YouTube nests it deep).
   const SEARCH_INK = '#39ff14';
   const SEARCH_OUTLINE = '0 0 3px rgba(0,0,0,0.85), 1px 1px 2px rgba(0,0,0,0.7)';
-
-  function isSearchIconEl(el) {
-    const tag = (el.tagName || '').toLowerCase();
-    if (tag === 'svg' || tag === 'img') return true;
-    const cls = (el.className && typeof el.className === 'string') ? el.className : '';
-    if (/search.?icon|magnifier|yticonbadge.*search/i.test(cls)) return true;
-    return false;
-  }
 
   function paintSearchBox() {
     if (!document.body) return 0;
     let n = 0;
-    const SEARCH_BOX_SELECTORS = 'yt-searchbox, ytd-searchbox, tp-yt-app-banner, ytd-appbar-renderer, ytd-topbar-renderer';
 
-    const inputs = document.querySelectorAll('yt-searchbox input, ytd-searchbox input, yt-text-input input');
-    for (const inp of inputs) {
-      inp.style.setProperty('color', SEARCH_INK, 'important');
-      n++;
-    }
-
-    const walk = (node) => {
-      if (!node.querySelectorAll) return;
-      for (const el of node.querySelectorAll('*')) {
+    // Walk EVERY shadow root in the page looking for search inputs
+    const walkAll = (root) => {
+      if (!root.querySelectorAll) return;
+      // Find all inputs / text areas
+      for (const el of root.querySelectorAll('input, textarea')) {
+        const tag = (el.tagName || '').toLowerCase();
+        const ph = el.getAttribute('placeholder') || '';
+        const parent = el.parentElement;
+        const pcls = parent ? (parent.className && typeof parent.className === 'string' ? parent.className : '') : '';
+        const gcls = el.getAttribute('class') || '';
+        // Match: has a placeholder, or lives in a searchbox container
+        if (ph && ph.length > 0) {
+          el.style.setProperty('color', SEARCH_INK, 'important');
+          el.style.setProperty('caret-color', SEARCH_INK, 'important');
+          n++;
+        }
+        if (/searchbox|search-?input|search-?icon/i.test(pcls + ' ' + gcls)) {
+          el.style.setProperty('color', SEARCH_INK, 'important');
+          el.style.setProperty('caret-color', SEARCH_INK, 'important');
+          n++;
+        }
+      }
+      // Magnifier / search icons: svg, img, or background-image sprites
+      for (const el of root.querySelectorAll('*')) {
         const tag = (el.tagName || '').toLowerCase();
         if (tag === 'svg' || tag === 'img') {
-          const cs = getComputedStyle(el);
-          if (cs.filter === 'none' || /magnifier|search/i.test(classNameStr(el))) {
-            el.style.setProperty('filter',
-              'drop-shadow(0 0 2px rgba(0,0,0,0.8)) drop-shadow(1px 1px 1px rgba(0,0,0,0.6))',
-              'important');
-            n++;
-          }
-        }
-        const bg = getComputedStyle(el).backgroundImage;
-        if (bg && bg !== 'none' && /url\(/.test(bg)) {
           const cls = (el.className && typeof el.className === 'string') ? el.className : '';
           const parent = el.parentElement;
-          const parentCls = parent ? (parent.className && typeof parent.className === 'string' ? parent.className : '') : '';
-          if (/search|magnifier|icon/i.test(cls + ' ' + parentCls)) {
+          const pcls = parent ? (parent.className && typeof parent.className === 'string' ? parent.className : '') : '';
+          if (/search|magnifier/i.test(cls + ' ' + pcls)) {
             el.style.setProperty('filter',
-              'drop-shadow(0 0 2px rgba(0,0,0,0.8)) drop-shadow(1px 1px 1px rgba(0,0,0,0.6))',
+              'drop-shadow(0 0 2px rgba(0,0,0,0.85)) drop-shadow(1px 1px 1px rgba(0,0,0,0.6))',
               'important');
             n++;
           }
         }
-        if (el.shadowRoot) walk(el.shadowRoot);
+        // Recurse into shadow roots
+        if (el.shadowRoot) walkAll(el.shadowRoot);
       }
     };
 
-    for (const sel of SEARCH_BOX_SELECTORS.split(', ')) {
-      for (const box of document.querySelectorAll(sel)) {
-        walk(box);
-      }
-    }
+    walkAll(document);
 
-    if (n) console.log('[PSW] ' + VERSION + ' search box: ' + n + ' element(s) outlined hot pink ✓');
+    if (n) console.log('[PSW] ' + VERSION + ' search box: ' + n + ' element(s) painted ✓');
+    else console.log('[PSW] ' + VERSION + ' search box: no inputs found');
     return n;
   }
 

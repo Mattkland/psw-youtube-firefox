@@ -1095,6 +1095,73 @@
     return n;
   }
 
+
+  // ---------------- search box: hot pink placeholder + magnifier ----
+  // The "Search or ask a question" placeholder and the magnifier
+  // icon get hot pink (#ff2e92) with a dark text-shadow outline so
+  // they pop against any wallpaper. The magnifier is a sprite /
+  // background-image node inside shadow roots, so we pin it inline.
+  const SEARCH_INK = '#ff2e92';
+  const SEARCH_OUTLINE = '0 0 3px rgba(0,0,0,0.85), 1px 1px 2px rgba(0,0,0,0.7)';
+
+  function isSearchIconEl(el) {
+    const tag = (el.tagName || '').toLowerCase();
+    if (tag === 'svg' || tag === 'img') return true;
+    const cls = (el.className && typeof el.className === 'string') ? el.className : '';
+    if (/search.?icon|magnifier|yticonbadge.*search/i.test(cls)) return true;
+    return false;
+  }
+
+  function paintSearchBox() {
+    if (!document.body) return 0;
+    let n = 0;
+    const SEARCH_BOX_SELECTORS = 'yt-searchbox, ytd-searchbox, tp-yt-app-banner, ytd-appbar-renderer, ytd-topbar-renderer';
+
+    const inputs = document.querySelectorAll('yt-searchbox input, ytd-searchbox input, yt-text-input input');
+    for (const inp of inputs) {
+      inp.style.setProperty('color', SEARCH_INK, 'important');
+      n++;
+    }
+
+    const walk = (node) => {
+      if (!node.querySelectorAll) return;
+      for (const el of node.querySelectorAll('*')) {
+        const tag = (el.tagName || '').toLowerCase();
+        if (tag === 'svg' || tag === 'img') {
+          const cs = getComputedStyle(el);
+          if (cs.filter === 'none' || /magnifier|search/i.test(classNameStr(el))) {
+            el.style.setProperty('filter',
+              'drop-shadow(0 0 2px rgba(0,0,0,0.8)) drop-shadow(1px 1px 1px rgba(0,0,0,0.6))',
+              'important');
+            n++;
+          }
+        }
+        const bg = getComputedStyle(el).backgroundImage;
+        if (bg && bg !== 'none' && /url\(/.test(bg)) {
+          const cls = (el.className && typeof el.className === 'string') ? el.className : '';
+          const parent = el.parentElement;
+          const parentCls = parent ? (parent.className && typeof parent.className === 'string' ? parent.className : '') : '';
+          if (/search|magnifier|icon/i.test(cls + ' ' + parentCls)) {
+            el.style.setProperty('filter',
+              'drop-shadow(0 0 2px rgba(0,0,0,0.8)) drop-shadow(1px 1px 1px rgba(0,0,0,0.6))',
+              'important');
+            n++;
+          }
+        }
+        if (el.shadowRoot) walk(el.shadowRoot);
+      }
+    };
+
+    for (const sel of SEARCH_BOX_SELECTORS.split(', ')) {
+      for (const box of document.querySelectorAll(sel)) {
+        walk(box);
+      }
+    }
+
+    if (n) console.log('[PSW] ' + VERSION + ' search box: ' + n + ' element(s) outlined hot pink ✓');
+    return n;
+  }
+
   // ---------------- search-by-voice (mic) button -> neon purple ----
   // 2026 build: the mic is a button-view-model host whose real
   // <button> lives in a shadow root (same as Create/bell), so CSS
@@ -2087,7 +2154,7 @@
 
   function startFeedWatcher() {
     if (feedObserver || !document.body) return;
-    const retheme = () => { pinkifyFeed(); pinkifyWatchTitle(); pinkifyWatchSidebar(); blueifyComments(); clearWatchDark(); themeMiniplayer(); themeTopbarButtons(); paintMicButton(); pinkifyHamburger(); paintSubscribeRow(); pinGuide(); };
+    const retheme = () => { pinkifyFeed(); pinkifyWatchTitle(); pinkifyWatchSidebar(); blueifyComments(); clearWatchDark(); themeMiniplayer(); themeTopbarButtons(); paintSearchBox(); paintMicButton(); pinkifyHamburger(); paintSubscribeRow(); pinGuide(); };
     retheme();
     let timer = null;
     let mutationBatch = 0;
@@ -2241,6 +2308,7 @@
     // catch any late opaque layer, then run the gray hunter.
     setTimeout(applyArt, 2500);
     setTimeout(themeTopbarButtons, 900);
+    setTimeout(paintSearchBox, 900);
     setTimeout(paintMicButton, 900);
     setTimeout(pinkifyHamburger, 900);
     setTimeout(paintSubscribeRow, 900);
@@ -2248,6 +2316,7 @@
     setTimeout(pinkifyWatchSidebar, 1600);
     setTimeout(pinGuide, 1600);
     setTimeout(themeTopbarButtons, 2800);
+    setTimeout(paintSearchBox, 2800);
     setTimeout(paintMicButton, 2800);
     setTimeout(pinkifyHamburger, 2800);
     setTimeout(paintSubscribeRow, 2800);

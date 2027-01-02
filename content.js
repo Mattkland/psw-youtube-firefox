@@ -1102,7 +1102,7 @@
   // icon get theme-colored text with a dark outline so they pop
   // against any wallpaper. Walks ALL shadow roots to find the
   // actual <input> element (2026 YouTube nests it deep).
-  const SEARCH_INK = '#39ff14';
+  const SEARCH_INK = '#ff2e92';
   const SEARCH_OUTLINE = '0 0 3px rgba(0,0,0,0.85), 1px 1px 2px rgba(0,0,0,0.7)';
 
   function paintSearchBox() {

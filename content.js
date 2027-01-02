@@ -751,7 +751,7 @@
     if (isMetaContainer(root) && !is2026) return paintMetaTree(root);
     let n = 0;
     const ink = isDarkMode() ? INK_META : INK_META_LIGHT;
-    const metaLeaf = (el) => !el.children.length && !inHeading(el) && metaTextOk(el.textContent);
+    const metaLeaf = (el) => !inHeading(el) && metaTextOk(el.textContent) && (el.children.length <= 3 || !el.children.length);
     const visit = (scope) => {
       if (!scope || !scope.querySelectorAll) return;
       for (const el of scope.querySelectorAll('*')) {
@@ -1155,6 +1155,37 @@
 
     if (n) console.log('[PSW] ' + VERSION + ' search box: ' + n + ' element(s) painted ✓');
     else console.log('[PSW] ' + VERSION + ' search box: no inputs found');
+    return n;
+  }
+
+
+  // ---------------- hashtags -> neon light blue -------------------
+  // Paints #TikTok #Kasha #SpedUp etc. in the video description /
+  // metadata area. Uses the same neon blue as the Ask AI button.
+  const TAG_BLUE = '#25c9ff';
+
+  function paintHashtags(root) {
+    if (!root || !root.querySelectorAll) return 0;
+    let n = 0;
+    const visit = (scope) => {
+      if (!scope || !scope.querySelectorAll) return;
+      // Find elements whose text starts with # (hashtag pattern)
+      for (const el of scope.querySelectorAll('span, a, yt-formatted-string, div')) {
+        const text = (el.textContent || '').trim();
+        // Match hashtags: #Word or #Word followed by space/another #
+        if (/^#[\w\d]+$/.test(text) || /^#[\w\d]+\s/.test(text)) {
+          el.style.setProperty('color', TAG_BLUE, 'important');
+          el.style.setProperty('text-decoration', 'none', 'important');
+          n++;
+        }
+      }
+      // Also catch inline hashtags within longer text (e.g. "660 views 12h ago #TikTok #Kasha")
+      for (const el of scope.querySelectorAll('*')) {
+        if (el.shadowRoot) visit(el.shadowRoot);
+      }
+    };
+    visit(root);
+    if (n) console.log('[PSW] ' + VERSION + ' hashtags: ' + n + ' tagged neon blue ✓');
     return n;
   }
 
@@ -2150,7 +2181,7 @@
 
   function startFeedWatcher() {
     if (feedObserver || !document.body) return;
-    const retheme = () => { pinkifyFeed(); pinkifyWatchTitle(); pinkifyWatchSidebar(); blueifyComments(); clearWatchDark(); themeMiniplayer(); themeTopbarButtons(); paintSearchBox(); paintMicButton(); pinkifyHamburger(); paintSubscribeRow(); pinGuide(); };
+    const retheme = () => { pinkifyFeed(); pinkifyWatchTitle(); pinkifyWatchSidebar(); blueifyComments(); clearWatchDark(); themeMiniplayer(); themeTopbarButtons(); paintSearchBox(); paintHashtags(document); paintMicButton(); pinkifyHamburger(); paintSubscribeRow(); pinGuide(); };
     retheme();
     let timer = null;
     let mutationBatch = 0;
@@ -2305,6 +2336,7 @@
     setTimeout(applyArt, 2500);
     setTimeout(themeTopbarButtons, 900);
     setTimeout(paintSearchBox, 900);
+    setTimeout(() => paintHashtags(document), 900);
     setTimeout(paintMicButton, 900);
     setTimeout(pinkifyHamburger, 900);
     setTimeout(paintSubscribeRow, 900);
@@ -2313,6 +2345,7 @@
     setTimeout(pinGuide, 1600);
     setTimeout(themeTopbarButtons, 2800);
     setTimeout(paintSearchBox, 2800);
+    setTimeout(() => paintHashtags(document), 2800);
     setTimeout(paintMicButton, 2800);
     setTimeout(pinkifyHamburger, 2800);
     setTimeout(paintSubscribeRow, 2800);

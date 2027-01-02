@@ -1107,6 +1107,7 @@
 
   function paintSearchBox() {
     if (!document.body) return 0;
+    console.log('[PSW] ' + VERSION + ' paintSearchBox() called');
     let n = 0;
 
     // Walk EVERY shadow root in the page looking for search inputs
